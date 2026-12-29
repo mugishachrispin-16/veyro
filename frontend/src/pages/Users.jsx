@@ -6,8 +6,10 @@ import Pagination from '../components/Pagination';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import { HiOutlinePencil, HiOutlineTrash, HiOutlinePlus, HiOutlineKey, HiOutlineShieldCheck } from 'react-icons/hi';
+import { useI18n } from '../i18n/I18nContext';
 
 export default function Users() {
+  const { t } = useI18n();
   const { user: currentUser, hasRole } = useAuth();
 
   // 🛡️ Backstop guard — staff should never reach this page
@@ -84,7 +86,7 @@ export default function Users() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('Deactivate this user?')) return;
+    if (!confirm(t('Deactivate this user?'))) return;
     try {
       await api.delete(`/users/${id}`);
       toast.success('User deactivated');
@@ -137,13 +139,13 @@ export default function Users() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>Users</h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Manage system users, roles, and department assignments</p>
+          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>{t('Users')}</h1>
+          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{t('Manage system users, roles, and department assignments')}</p>
         </div>
         <button onClick={() => { setEditing(null); setForm({ full_name: '', email: '', password: '', role_id: '', department_id: '', department_ids: [] }); setShowModal(true); }} className="btn-primary flex items-center gap-2">
-          <HiOutlinePlus className="w-4 h-4" /> Add User
+          <HiOutlinePlus className="w-4 h-4" /> {t('Add User')}
         </button>
       </div>
 
@@ -152,17 +154,18 @@ export default function Users() {
           <table className="w-full">
             <thead style={{ backgroundColor: 'var(--bg-secondary)' }}>
               <tr>
-                <th className="table-header">Name</th>
-                <th className="table-header">Email</th>
-                <th className="table-header">Role</th>
-                <th className="table-header">Department</th>
-                <th className="table-header">Status</th>
-                <th className="table-header">Last Login</th>
-                <th className="table-header">Actions</th>
+                <th className="table-header">{t('Name')}</th>
+                <th className="table-header">{t('Email')}</th>
+                <th className="table-header">{t('Role')}</th>
+                <th className="table-header">{t('Department')}</th>
+                <th className="table-header">{t('Status')}</th>
+                <th className="table-header">{t('Last Login')}</th>
+                <th className="table-header">{t('Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
               {users.map((u) => {
+  
                 const isSuper = isProtectedSuperAdmin(u);
                 return (
                 <tr key={u.id} className={`table-row ${isSuper ? 'bg-yellow-50/50 dark:bg-yellow-900/20' : ''}`}>
@@ -172,7 +175,7 @@ export default function Users() {
                       {isSuper && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 border border-yellow-300">
                           <HiOutlineShieldCheck className="w-3 h-3" />
-                          Protected System Account
+                          {t('Protected System Account')}
                         </span>
                       )}
                     </div>
@@ -185,7 +188,7 @@ export default function Users() {
                   </td>
                   <td className="table-cell">
                     {isSuper ? (
-                      <span className="text-xs text-gray-400 italic">All departments (unrestricted)</span>
+                      <span className="text-xs text-gray-400 italic">{t('All departments (unrestricted)')}</span>
                     ) : u.department_names?.length > 0 ? (
                       <div className="flex flex-wrap gap-1">{u.department_names.map(n => <span key={n} className="badge-info text-xs">{n}</span>)}</div>
                     ) : (
@@ -199,34 +202,34 @@ export default function Users() {
                       <span className={statusBadge(u.status)}>{u.status}</span>
                     )}
                   </td>
-                  <td className="table-cell text-xs">{u.last_login ? new Date(u.last_login).toLocaleString() : 'Never'}</td>
+                  <td className="table-cell text-xs">{u.last_login ? new Date(u.last_login).toLocaleString() : t('Never')}</td>
                   <td className="table-cell">
                     {isSuper ? (
                       <div className="flex gap-2">
                         {isSelf(u.id) ? (
                           <>
                             <Link to="/profile" className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">
-                              <HiOutlinePencil className="w-3 h-3" /> Edit Profile
+                              <HiOutlinePencil className="w-3 h-3" /> {t('Edit Profile')}
                             </Link>
                             <span className="inline-flex items-center gap-1 px-2 py-1 text-xs text-yellow-700 bg-yellow-50 rounded-lg border border-yellow-200">
-                              <HiOutlineShieldCheck className="w-3 h-3" /> Protected
+                              <HiOutlineShieldCheck className="w-3 h-3" /> {t('Protected')}
                             </span>
                           </>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-1 text-xs text-gray-400 bg-gray-100 rounded cursor-not-allowed" title="Super Admin account is protected">
-                            <HiOutlinePencil className="w-3 h-3" /> Protected
+                          <span className="inline-flex items-center gap-1 px-2 py-1 text-xs text-gray-400 bg-gray-100 rounded cursor-not-allowed" title={t('Super Admin account is protected')}>
+                            <HiOutlinePencil className="w-3 h-3" /> {t('Protected')}
                           </span>
                         )}
                       </div>
                     ) : (
                       <div className="flex gap-2">
-                        <button onClick={() => handleEdit(u)} className="text-blue-600 hover:text-blue-800" title={isSelf(u.id) ? 'Edit your own profile' : 'Edit user'}>
+                        <button onClick={() => handleEdit(u)} className="text-blue-600 hover:text-blue-800" title={isSelf(u.id) ? t('Edit your own profile') : t('Edit user')}>
                           <HiOutlinePencil className="w-4 h-4" />
                         </button>
-                        <button onClick={() => { setResetUserId(u.id); setShowPasswordModal(true); }} className="text-yellow-600 hover:text-yellow-800" title="Reset Password">
+                        <button onClick={() => { setResetUserId(u.id); setShowPasswordModal(true); }} className="text-yellow-600 hover:text-yellow-800" title={t('Reset Password')}>
                           <HiOutlineKey className="w-4 h-4" />
                         </button>
-                        <button onClick={() => handleDelete(u.id)} className="text-red-600 hover:text-red-800" title="Deactivate user">
+                        <button onClick={() => handleDelete(u.id)} className="text-red-600 hover:text-red-800" title={t('Deactivate user')}>
                           <HiOutlineTrash className="w-4 h-4" />
                         </button>
                       </div>
@@ -234,39 +237,39 @@ export default function Users() {
                   </td>
                 </tr>
               )})}
-              {!users.length && <tr><td colSpan={7} className="text-center py-8" style={{ color: 'var(--text-muted)' }}>No users found</td></tr>}
+              {!users.length && <tr><td colSpan={7} className="text-center py-8" style={{ color: 'var(--text-muted)' }}>{t('No users found')}</td></tr>}
             </tbody>
           </table>
         </div>
         <div className="p-4"><Pagination page={pagination.page} pages={pagination.pages} onPageChange={(p) => setPagination({ ...pagination, page: p })} /></div>
       </div>
 
-      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? 'Edit User' : 'Add User'}>
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? t('Edit User') : t('Add User')}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="form-label">Full Name *</label>
+              <label className="form-label">{t('Full Name *')}</label>
               <input className="form-input" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} required />
             </div>
             <div>
-              <label className="form-label">Email *</label>
+              <label className="form-label">{t('Email *')}</label>
               <input type="email" className="form-input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
             </div>
             {!editing && (
               <div>
-                <label className="form-label">Password *</label>
+                <label className="form-label">{t('Password *')}</label>
                 <input type="password" className="form-input" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required={!editing} minLength={8} />
               </div>
             )}
             <div>
-              <label className="form-label">Role *</label>
+              <label className="form-label">{t('Role *')}</label>
               <select className="form-input" value={form.role_id} onChange={(e) => setForm({ ...form, role_id: e.target.value })} required>
-                <option value="">Select Role</option>
+                <option value="">{t('Select Role')}</option>
                 {roles.filter(r => r.name !== 'super_admin').map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
               </select>
             </div>
             <div className="col-span-2">
-              <label className="form-label">Departments (select all that apply)</label>
+              <label className="form-label">{t('Departments (select all that apply)')}</label>
               <div className="grid grid-cols-2 gap-2 mt-1 max-h-48 overflow-y-auto border border-gray-200 rounded-lg p-3">
                 {departments.map((d) => (
                   <label key={d.id} className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 rounded p-1.5">
@@ -279,27 +282,27 @@ export default function Users() {
                     <span className="text-sm text-gray-700">{d.name}</span>
                   </label>
                 ))}
-                {!departments.length && <p className="text-sm text-gray-400 col-span-2">No departments available</p>}
+                {!departments.length && <p className="text-sm text-gray-400 col-span-2">{t('No departments available')}</p>}
               </div>
             </div>
           </div>
           <div className="flex gap-2 justify-end">
-            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">Cancel</button>
-            <button type="submit" className="btn-primary">{editing ? 'Update' : 'Create'}</button>
+            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">{t('Cancel')}</button>
+            <button type="submit" className="btn-primary">{editing ? t('Update') : t('Create')}</button>
           </div>
         </form>
       </Modal>
 
-      <Modal isOpen={showPasswordModal} onClose={() => setShowPasswordModal(false)} title="Reset Password">
+      <Modal isOpen={showPasswordModal} onClose={() => setShowPasswordModal(false)} title={t('Reset Password')}>
         <div className="space-y-4">
           <div>
-            <label className="form-label">New Password</label>
+            <label className="form-label">{t('New Password')}</label>
             <input type="password" className="form-input" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} />
-            <p className="text-xs text-gray-500 mt-1">Min 8 characters, 1 uppercase, 1 number, 1 special character</p>
+            <p className="text-xs text-gray-500 mt-1">{t('Min 8 characters, 1 uppercase, 1 number, 1 special character')}</p>
           </div>
           <div className="flex gap-2 justify-end">
-            <button onClick={() => setShowPasswordModal(false)} className="btn-secondary">Cancel</button>
-            <button onClick={handleResetPassword} className="btn-primary">Reset Password</button>
+            <button onClick={() => setShowPasswordModal(false)} className="btn-secondary">{t('Cancel')}</button>
+            <button onClick={handleResetPassword} className="btn-primary">{t('Reset Password')}</button>
           </div>
         </div>
       </Modal>

@@ -1,7 +1,7 @@
-# Mizero Inventory Hub — Deployment Guide
+# Mizero TSS Inventory Hub — Deployment Guide
 
 > **Version:** 1.0  
-> **System:** Mizero Inventory Hub  
+> **System:** Mizero TSS Inventory Hub  
 > **Stack:** Node.js 20 + Express · React 18 + Vite · MySQL 8.0 · Nginx 1.27  
 > **Orchestration:** Docker Compose
 
@@ -29,7 +29,7 @@
 
 ## 1. Overview
 
-This guide covers deploying Mizero Inventory Hub in a production environment using Docker Compose. The deployment consists of three services:
+This guide covers deploying Mizero TSS Inventory Hub in a production environment using Docker Compose. The deployment consists of three services:
 
 ```
 ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
@@ -575,7 +575,7 @@ Create `scripts/backup.sh`:
 
 ```bash
 #!/bin/bash
-# Automated backup script for Mizero Inventory Hub
+# Automated backup script for Mizero TSS Inventory Hub
 # Usage: ./scripts/backup.sh
 
 BACKUP_DIR="/backups/mizero"
@@ -1107,4 +1107,4 @@ docker system prune -f            # Clean unused resources
 
 ---
 
-*End of Deployment Guide — Mizero Inventory Hub v1.0*
+*End of Deployment Guide — Mizero TSS Inventory Hub v1.0*

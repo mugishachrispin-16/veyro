@@ -29,7 +29,7 @@ export default function SearchBar({
     <div className={`space-y-3 ${className}`}>
       <div className={`relative flex items-center transition-all duration-200 rounded-lg ${focused ? 'ring-2 ring-offset-0' : ''}`}
         style={{
-          boxShadow: focused ? '0 0 0 3px rgba(139, 158, 255, 0.15)' : 'none',
+          boxShadow: focused ? '0 0 0 3px rgba(40, 123, 255, 0.15)' : 'none',
         }}>
         <div className="absolute left-3 flex items-center pointer-events-none">
           {loading ? (
@@ -89,7 +89,7 @@ export default function SearchBar({
             <span
               key={filter.key}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium"
-              style={{ backgroundColor: 'rgba(139, 158, 255, 0.1)', color: 'var(--primary-dark)', boxShadow: 'inset 0 0 0 1px rgba(139, 158, 255, 0.3)' }}
+              style={{ backgroundColor: 'rgba(40, 123, 255, 0.1)', color: 'var(--primary-dark)', boxShadow: 'inset 0 0 0 1px rgba(40, 123, 255, 0.3)' }}
             >
               {filter.label}: {filter.value}
               <button onClick={filter.onRemove} className="ml-0.5 hover:opacity-70">

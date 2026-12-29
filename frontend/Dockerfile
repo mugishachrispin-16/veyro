@@ -1,5 +1,5 @@
 # ============================================
-# Mizero Inventory Hub — Frontend Dockerfile
+# Mizero TSS Inventory Hub — Frontend Dockerfile
 # ============================================
 
 # ---- Build Stage ----
@@ -41,10 +41,10 @@ RUN touch /usr/share/nginx/html/.env && \
     chown -R nginx:nginx /usr/share/nginx/html
 
 # Expose port
-EXPOSE 80
+EXPOSE 3173
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:80/ || exit 1
+  CMD wget -q -O /dev/null http://127.0.0.1:3173/ || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]

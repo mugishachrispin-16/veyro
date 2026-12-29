@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="VEYRO">
+  <title>VEYRO</title>
+  <rect width="64" height="64" rx="14" fill="#080B12"/>
+  <path d="M13 15H22.5L32 36.5V49H27.5L13 15Z" fill="#287BFF"/>
+  <path d="M32 36.5L41.5 15H51L37 49H32V36.5Z" fill="#5A9CFF"/>
+</svg>

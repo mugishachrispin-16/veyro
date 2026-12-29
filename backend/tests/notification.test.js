@@ -553,15 +553,22 @@ describe('🛣️ Notification API Endpoints', () => {
 // ===================================================================
 
 describe('🔗 Controller Integration — Notification Types', () => {
+  // Returnable (non-consumable) requests now require an expected return date.
+  const requestPayload = (justification) => {
+    const payload = { item_id: testItem.id, quantity: 1, justification };
+    if (testItem.item_type === 'non-consumable') {
+      const due = new Date();
+      due.setDate(due.getDate() + 7);
+      payload.due_date = due.toISOString().slice(0, 10);
+    }
+    return payload;
+  };
+
   test('creating a stock request should create "success" type notifications for managers', async () => {
     if (!testItem) return;
 
     const res = await authRequest('post', '/api/requests', auth)
-      .send({
-        item_id: testItem.id,
-        quantity: 1,
-        justification: '[TEST] Notification type integration test'
-      });
+      .send(requestPayload('[TEST] Notification type integration test'));
 
     expect(res.status).toBe(201);
 
@@ -577,7 +584,9 @@ describe('🔗 Controller Integration — Notification Types', () => {
     if (managers.length > 0) {
       const notif = await getLatestNotification(managers[0].id);
       if (notif && (notif.title === 'New Stock Request' || notif.message.includes('requested'))) {
-        expect(notif.type).toBe('success');
+        // A newly submitted request is informational for managers (the
+        // controller sends 'info'); success is reserved for allocations.
+        expect(notif.type).toBe('info');
         expect(notif.module).toBe('requests');
       }
     }
@@ -588,11 +597,7 @@ describe('🔗 Controller Integration — Notification Types', () => {
 
     // Create a pending request
     const createRes = await authRequest('post', '/api/requests', auth)
-      .send({
-        item_id: testItem.id,
-        quantity: 1,
-        justification: '[TEST] Request for approval test'
-      });
+      .send(requestPayload('[TEST] Request for approval test'));
     if (createRes.status !== 201) return;
     const requestId = createRes.body.id;
 
@@ -618,11 +623,7 @@ describe('🔗 Controller Integration — Notification Types', () => {
 
     // Create a pending request
     const createRes = await authRequest('post', '/api/requests', auth)
-      .send({
-        item_id: testItem.id,
-        quantity: 1,
-        justification: '[TEST] Request for rejection test'
-      });
+      .send(requestPayload('[TEST] Request for rejection test'));
     if (createRes.status !== 201) return;
     const requestId = createRes.body.id;
 

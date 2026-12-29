@@ -15,7 +15,7 @@ const options = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'Mizero Inventory Hub API',
+      title: 'Mizero TSS Inventory Hub API',
       version: '1.0.0',
       description: `
         School inventory and asset management system.
@@ -31,7 +31,7 @@ const options = {
         - Loss liability: 100% of replacement cost
       `,
       contact: {
-        name: 'Mizero Inventory Hub',
+        name: 'Mizero TSS Inventory Hub',
       },
     },
     servers: [

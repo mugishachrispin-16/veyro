@@ -1,4 +1,4 @@
-# MIZERO INVENTORY HUB — COMPREHENSIVE SYSTEM AUDIT REPORT
+# MIZERO TSS INVENTORY HUB — COMPREHENSIVE SYSTEM AUDIT REPORT
 
 **Audit Date:** June 16, 2026  
 **Auditor:** Principal QA Engineer & System Validator  
@@ -11,7 +11,7 @@
 
 **Overall Grade: B+ (87/100)**
 
-The Mizero Inventory Hub is an **enterprise-grade school inventory management system** that is **production-ready** for single-school deployment. After 13 phases of improvements, the system scores **87/100**, up from an estimated **75/100** baseline.
+The Mizero TSS Inventory Hub is an **enterprise-grade school inventory management system** that is **production-ready** for single-school deployment. After 13 phases of improvements, the system scores **87/100**, up from an estimated **75/100** baseline.
 
 The system is **stable**, **financially accurate**, and **secure** for its intended use case — managing school inventory, borrowings, budgets, and damage/loss liabilities. It is **NOT** a sales/retail system and contains **no active sales logic**.
 

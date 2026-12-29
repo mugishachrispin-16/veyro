@@ -7,7 +7,9 @@ const rateLimit = require('express-rate-limit');
  */
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 60,
+  // Production default is 60; RATE_LIMIT_MAX lets integration test runs raise
+  // the ceiling so a full suite is not throttled as abusive traffic.
+  max: parseInt(process.env.RATE_LIMIT_MAX, 10) || 60,
   message: {
     success: false,
     message: 'Too many requests. Please slow down and try again after 15 minutes.'

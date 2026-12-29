@@ -1,4 +1,4 @@
-# 🧪 Mizero Inventory Hub — Final QA Audit Report
+# 🧪 Mizero TSS Inventory Hub — Final QA Audit Report
 
 **Generated:** June 23, 2026  
 **Scope:** Full validation of all Phases 1–7

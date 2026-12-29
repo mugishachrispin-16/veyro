@@ -1,4 +1,4 @@
-# 🔐 Mizero Inventory Hub — Permission Audit Report
+# 🔐 Mizero TSS Inventory Hub — Permission Audit Report
 
 **Generated:** June 23, 2026
 **Scope:** Staff role dashboard restrictions, backend API protection, sidebar visibility, route-level guards

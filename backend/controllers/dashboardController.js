@@ -17,6 +17,7 @@ const getDashboard = async (req, res) => {
           (SELECT COALESCE(SUM(quantity * unit_cost), 0) FROM items WHERE deleted_at IS NULL) as total_inventory_value,
           (SELECT COALESCE(MAX(currency), 'RWF') FROM items WHERE deleted_at IS NULL) as currency,
           (SELECT COUNT(*) FROM items WHERE deleted_at IS NULL AND quantity <= minimum_stock) as low_stock_items,
+          (SELECT COUNT(*) FROM items WHERE deleted_at IS NULL AND quantity = 0) as out_of_stock_items,
           (SELECT COUNT(*) FROM borrowings WHERE status = 'borrowed') as borrowed_items,
           (SELECT COUNT(*) FROM requests WHERE status = 'pending') as pending_requests
       `),
@@ -133,7 +134,50 @@ const getDashboard = async (req, res) => {
           GROUP BY i.department_id
         ) so_cost ON so_cost.department_id = b.department_id
         WHERE b.fiscal_year = ?
-      `, [currentYear, currentYear])
+      `, [currentYear, currentYear]),
+
+      // 11. Request workflow metrics — allocation backlog and outstanding returns
+      pool.query(`
+        SELECT
+          (SELECT COUNT(*) FROM requests WHERE status IN ('pending', 'approved')) as awaiting_allocation,
+          COUNT(*) as awaiting_return,
+          SUM(CASE WHEN t.due_date < CURDATE() THEN 1 ELSE 0 END) as overdue_returns,
+          SUM(CASE WHEN t.due_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 3 DAY) THEN 1 ELSE 0 END) as upcoming_returns,
+          COALESCE(SUM(t.outstanding_quantity), 0) as outstanding_return_quantity
+        FROM (
+          SELECT r.id, r.due_date,
+                 (r.allocated_quantity - COALESCE(SUM(rr.returned_quantity), 0)) as outstanding_quantity
+          FROM requests r
+          JOIN items i ON i.id = r.item_id
+          LEFT JOIN request_returns rr ON rr.request_id = r.id
+          WHERE i.item_type = 'non-consumable'
+            AND i.deleted_at IS NULL
+            AND r.status IN ('allocated', 'partially_allocated')
+          GROUP BY r.id, r.due_date, r.allocated_quantity
+          HAVING outstanding_quantity > 0
+        ) t
+      `),
+
+      // 12. Returns that need attention (next/overdue), for the manager dashboard
+      pool.query(`
+        SELECT r.id, r.due_date, r.requester_id, u.full_name as requester_name,
+               i.name as item_name,
+               CAST(r.allocated_quantity - COALESCE(rr.returned_quantity, 0) AS SIGNED) as outstanding_quantity,
+               DATEDIFF(r.due_date, CURDATE()) as days_left
+        FROM requests r
+        JOIN items i ON i.id = r.item_id
+        JOIN users u ON u.id = r.requester_id
+        LEFT JOIN (
+          SELECT request_id, SUM(returned_quantity) as returned_quantity
+          FROM request_returns GROUP BY request_id
+        ) rr ON rr.request_id = r.id
+        WHERE i.item_type = 'non-consumable'
+          AND i.deleted_at IS NULL
+          AND r.status IN ('allocated', 'partially_allocated')
+          AND (r.allocated_quantity - COALESCE(rr.returned_quantity, 0)) > 0
+        ORDER BY r.due_date ASC
+        LIMIT 10
+      `)
     ]);
 
     // Helper to extract query result with fallback for rejected promises
@@ -164,6 +208,8 @@ const getDashboard = async (req, res) => {
     const adj = adjCosts[0] || {};
     const bgt = budgetSummary[0] || {};
     const deptBudgets = extract(results[9], []);
+    const returnMetrics = extract(results[10], [{}])[0] || {};
+    const returnsDue = extract(results[11], []);
 
     // Merge budget data into department summary
     const deptBudgetMap = new Map();
@@ -209,10 +255,37 @@ const getDashboard = async (req, res) => {
           SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending,
           SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) as approved,
           SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as rejected,
-          SUM(CASE WHEN status = 'allocated' THEN 1 ELSE 0 END) as allocated
+          SUM(CASE WHEN status = 'allocated' THEN 1 ELSE 0 END) as allocated,
+          SUM(CASE WHEN status = 'partially_allocated' THEN 1 ELSE 0 END) as partially_allocated,
+          SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) as cancelled
         FROM requests WHERE requester_id = ?
       `, [req.user.id]);
-      const [staffBorrows] = await pool.query('SELECT COUNT(*) as count FROM borrowings WHERE borrower_id = ?', [req.user.id]);
+      // FIX (audit B1): borrowings has no borrower_id column — staff borrowings
+      // are the ones they created.
+      const [staffBorrows] = await pool.query('SELECT COUNT(*) as count FROM borrowings WHERE created_by = ?', [req.user.id]);
+
+      // Returnable items this staff member still has to return
+      const [staffReturns] = await pool.query(`
+        SELECT r.id, i.name as item_name, r.due_date, r.allocated_quantity,
+               CAST(COALESCE(rr.returned_quantity, 0) AS SIGNED) as returned_quantity,
+               CAST(r.allocated_quantity - COALESCE(rr.returned_quantity, 0) AS SIGNED) as outstanding_quantity,
+               DATEDIFF(r.due_date, CURDATE()) as days_left
+        FROM requests r
+        JOIN items i ON i.id = r.item_id
+        LEFT JOIN (
+          SELECT request_id, SUM(returned_quantity) as returned_quantity
+          FROM request_returns GROUP BY request_id
+        ) rr ON rr.request_id = r.id
+        WHERE r.requester_id = ?
+          AND i.item_type = 'non-consumable'
+          AND r.status IN ('allocated', 'partially_allocated')
+          AND (r.allocated_quantity - COALESCE(rr.returned_quantity, 0)) > 0
+        ORDER BY r.due_date ASC
+      `, [req.user.id]);
+
+      const myOverdueReturns = staffReturns.filter(r => Number(r.days_left) < 0).length;
+      const myUpcomingReturns = staffReturns.filter(r => Number(r.days_left) >= 0 && Number(r.days_left) <= 3).length;
+      const myOutstandingQuantity = staffReturns.reduce((sum, r) => sum + Number(r.outstanding_quantity), 0);
 
       // Filter department summary to staff's departments only
       const staffDeptSummary = deptSummary.filter(d => deptIds.includes(d.id));
@@ -221,12 +294,21 @@ const getDashboard = async (req, res) => {
         total_items: Number(staffItemsQuery.total_items) || 0,
         total_stock_quantity: Number(staffItemsQuery.total_stock) || 0,
         low_stock_items: Number(staffLowStock.low_stock_items) || 0,
+        out_of_stock_items: 0,
         my_requests_count: Number(staffReqs[0]?.total) || 0,
         my_pending_requests: Number(staffReqs[0]?.pending) || 0,
         my_approved_requests: Number(staffReqs[0]?.approved) || 0,
         my_rejected_requests: Number(staffReqs[0]?.rejected) || 0,
         my_allocated_requests: Number(staffReqs[0]?.allocated) || 0,
+        my_partially_allocated_requests: Number(staffReqs[0]?.partially_allocated) || 0,
+        my_cancelled_requests: Number(staffReqs[0]?.cancelled) || 0,
         my_borrowings_count: Number(staffBorrows[0]?.count) || 0,
+        // Due-date / return visibility
+        my_outstanding_returns_count: staffReturns.length,
+        my_overdue_returns_count: myOverdueReturns,
+        my_upcoming_returns_count: myUpcomingReturns,
+        my_outstanding_return_quantity: myOutstandingQuantity,
+        my_returns: staffReturns,
         // Scoped department summary (staff's own depts only)
         department_summary: staffDeptSummary.map(d => ({
         ...d,
@@ -268,6 +350,7 @@ const getDashboard = async (req, res) => {
       total_inventory_value: Number(s.total_inventory_value) || 0,
       currency: s.currency || 'RWF',
       low_stock_items: s.low_stock_items || 0,
+      out_of_stock_items: Number(s.out_of_stock_items) || 0,
       borrowed_items: s.borrowed_items || 0,
       pending_requests: s.pending_requests || 0,
       department_summary: deptSummaryWithBudgets,
@@ -283,6 +366,13 @@ const getDashboard = async (req, res) => {
       adjustment_increase_month: Number(adj.increase_total) || 0,
       total_budget: Number(bgt.total_budget) || 0,
       total_budget_used: Number(bgt.total_used) || 0,
+      // Request workflow / returns
+      requests_awaiting_allocation: Number(returnMetrics.awaiting_allocation) || 0,
+      requests_awaiting_return: Number(returnMetrics.awaiting_return) || 0,
+      returns_upcoming: Number(returnMetrics.upcoming_returns) || 0,
+      returns_overdue: Number(returnMetrics.overdue_returns) || 0,
+      outstanding_return_quantity: Number(returnMetrics.outstanding_return_quantity) || 0,
+      returns_due: returnsDue,
       // Liability metrics
       outstanding_liabilities_value: Number(liab.outstanding_value) || 0,
       outstanding_liabilities_count: liab.outstanding_count || 0,

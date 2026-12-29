@@ -4,8 +4,10 @@ import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import Modal from '../components/Modal';
 import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash } from 'react-icons/hi';
+import { useI18n } from '../i18n/I18nContext';
 
 export default function Budget() {
+  const { t } = useI18n();
   const { user, getUserDepartments } = useAuth();
   const userDeptIds = getUserDepartments();
   const [budgets, setBudgets] = useState([]);
@@ -74,7 +76,7 @@ export default function Budget() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to delete this budget?')) return;
+    if (!confirm(t('Are you sure you want to delete this budget?'))) return;
     try {
       await api.delete(`/budgets/${id}`);
       toast.success('Budget deleted');
@@ -90,45 +92,45 @@ export default function Budget() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>Budget Management</h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Manage department budgets and track spending against allocations</p>
+          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>{t('Budget Management')}</h1>
+          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{t('Manage department budgets and track spending against allocations')}</p>
         </div>
         <button onClick={() => { setEditing(null); setForm({ department_id: '', fiscal_year: new Date().getFullYear(), total_budget: '', description: '' }); setShowModal(true); }} className="btn-primary flex items-center gap-2">
           <HiOutlinePlus className="w-4 h-4" />
-          Add Budget
+          {t('Add Budget')}
         </button>
       </div>
 
       {/* Budget Summary Card */}
       {summary && (
         <div className="card">
-          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">Budget Overview - FY {summary.fiscal_year}</h3>
+          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">{t('Budget Overview - FY')} {summary.fiscal_year}</h3>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="p-4 rounded-lg" style={{ backgroundColor: 'rgba(59, 130, 246, 0.08)' }}>
-              <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Total Budget</p>
+            <div className="p-4 rounded-lg" style={{ backgroundColor: 'rgba(40, 123, 255, 0.08)' }}>
+              <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{t('Total Budget')}</p>
               <p className="text-2xl font-bold" style={{ color: 'var(--accent-blue)' }}>
                 {Number(summary.total_budget).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
               </p>
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>RWF</p>
             </div>
             <div className="p-4 rounded-lg" style={{ backgroundColor: 'rgba(249, 115, 22, 0.08)' }}>
-              <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Total Used</p>
+              <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{t('Total Used')}</p>
               <p className="text-2xl font-bold" style={{ color: 'var(--accent-orange)' }}>
                 {Number(summary.total_used).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
               </p>
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>RWF</p>
             </div>
             <div className="p-4 rounded-lg" style={{ backgroundColor: 'rgba(34, 197, 94, 0.08)' }}>
-              <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Remaining</p>
+              <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{t('Remaining')}</p>
               <p className="text-2xl font-bold" style={{ color: 'var(--accent-green)' }}>
                 {Number(summary.total_remaining).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
               </p>
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>RWF</p>
             </div>
             <div className="p-4 rounded-lg" style={{ backgroundColor: 'rgba(168, 85, 247, 0.08)' }}>
-              <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Usage Rate</p>
+              <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{t('Usage Rate')}</p>
               <p className="text-2xl font-bold" style={{ color: 'var(--accent-purple)' }}>{summary.usage_pct}%</p>
               <div className="mt-2 w-full rounded-full h-2" style={{ backgroundColor: 'var(--bg-secondary)' }}>
                 <div className="h-2 rounded-full" style={{ width: `${Math.min(summary.usage_pct, 100)}%`, backgroundColor: 'var(--accent-purple)' }} />
@@ -140,25 +142,26 @@ export default function Budget() {
 
       {/* Budget List */}
       <div className="card">
-        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">Department Budgets</h3>
+        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">{t('Department Budgets')}</h3>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[860px] table-fixed">
             <thead>
               <tr className="border-b" style={{ borderColor: 'var(--border-color)', backgroundColor: 'var(--bg-secondary)' }}>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-[18%]">Department</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-[9%]">Fiscal Year</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-[13%]">Total Budget</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-[13%]">Amount Used</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-[13%]">Remaining</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-[14%]">Usage</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-[14%]">Description</th>
-                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-[6%]">Actions</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-[18%]">{t('Department')}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-[9%]">{t('Fiscal Year')}</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-[13%]">{t('Total Budget')}</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-[13%]">{t('Amount Used')}</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-[13%]">{t('Remaining')}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-[14%]">{t('Usage')}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-[14%]">{t('Description')}</th>
+                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-[6%]">{t('Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
               {budgets.length === 0 ? (
-                <tr><td colSpan={8} className="px-4 py-8 text-center text-gray-400">No budgets found. Create one to get started.</td></tr>
+                <tr><td colSpan={8} className="px-4 py-8 text-center text-gray-400">{t('No budgets found. Create one to get started.')}</td></tr>
               ) : budgets.map((budget) => {
+  
                 const usagePct = budget.total_budget > 0 ? ((budget.amount_used / budget.total_budget) * 100).toFixed(1) : 0;
                 return (
                   <tr key={budget.id} className="table-row">
@@ -187,10 +190,10 @@ export default function Budget() {
                     <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 truncate">{budget.description || '-'}</td>
                     <td className="px-4 py-3 text-sm text-center whitespace-nowrap">
                       <div className="flex items-center justify-center gap-1.5">
-                        <button onClick={() => handleEdit(budget)} className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 hover:text-blue-800 dark:hover:bg-blue-500/10 dark:hover:text-blue-300 transition-colors" title="Edit budget">
+                        <button onClick={() => handleEdit(budget)} className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 hover:text-blue-800 dark:hover:bg-blue-500/10 dark:hover:text-blue-300 transition-colors" title={t('Edit budget')}>
                           <HiOutlinePencil className="w-4 h-4" />
                         </button>
-                        <button onClick={() => handleDelete(budget.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 hover:text-red-800 dark:hover:bg-red-500/10 dark:hover:text-red-300 transition-colors" title="Delete budget">
+                        <button onClick={() => handleDelete(budget.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 hover:text-red-800 dark:hover:bg-red-500/10 dark:hover:text-red-300 transition-colors" title={t('Delete budget')}>
                           <HiOutlineTrash className="w-4 h-4" />
                         </button>
                       </div>
@@ -204,32 +207,32 @@ export default function Budget() {
       </div>
 
       {/* Budget Form Modal */}
-      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? 'Edit Budget' : 'Add Budget'}>
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? t('Edit Budget') : t('Add Budget')}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="form-label">Department</label>
+            <label className="form-label">{t('Department')}</label>
             <select className="form-input" value={form.department_id} onChange={(e) => setForm({ ...form, department_id: e.target.value })} required>
-              <option value="">Select Department</option>
+              <option value="">{t('Select Department')}</option>
               {departments.map((d) => (
                 <option key={d.id} value={d.id}>{d.name}</option>
               ))}
             </select>
           </div>
           <div>
-            <label className="form-label">Fiscal Year</label>
+            <label className="form-label">{t('Fiscal Year')}</label>
             <input type="number" className="form-input" value={form.fiscal_year} onChange={(e) => setForm({ ...form, fiscal_year: e.target.value })} required min={2020} max={2100} />
           </div>
           <div>
-            <label className="form-label">Total Budget (RWF)</label>
+            <label className="form-label">{t('Total Budget (RWF)')}</label>
             <input type="number" step="0.01" className="form-input" value={form.total_budget} onChange={(e) => setForm({ ...form, total_budget: e.target.value })} required min={0} />
           </div>
           <div>
-            <label className="form-label">Description (Optional)</label>
+            <label className="form-label">{t('Description (Optional)')}</label>
             <textarea className="form-input" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} />
           </div>
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">Cancel</button>
-            <button type="submit" className="btn-primary">{editing ? 'Update' : 'Create'}</button>
+            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">{t('Cancel')}</button>
+            <button type="submit" className="btn-primary">{editing ? t('Update') : t('Create')}</button>
           </div>
         </form>
       </Modal>

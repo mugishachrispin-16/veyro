@@ -1,7 +1,7 @@
 {
   "name": "mizero-inventory-hub-backend",
   "version": "1.0.0",
-  "description": "Mizero Inventory Hub - Backend API",
+  "description": "Mizero TSS Inventory Hub - Backend API",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

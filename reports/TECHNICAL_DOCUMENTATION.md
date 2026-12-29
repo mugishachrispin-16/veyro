@@ -1,4 +1,4 @@
-# Mizero Inventory Hub — Technical Documentation
+# Mizero TSS Inventory Hub — Technical Documentation
 
 > **Version:** 1.0.0  
 > **Stack:** Node.js + Express (Backend) · React + Vite + Tailwind CSS (Frontend)  
@@ -40,7 +40,7 @@
 
 ## 1. System Overview
 
-Mizero Inventory Hub is a full-stack inventory management system designed for organizational asset tracking, stock control, borrowing management, and financial accountability. The system supports four user roles with granular permissions, department-based scoping, and comprehensive audit logging.
+Mizero TSS Inventory Hub is a full-stack inventory management system designed for organizational asset tracking, stock control, borrowing management, and financial accountability. The system supports four user roles with granular permissions, department-based scoping, and comprehensive audit logging.
 
 ### Core Capabilities
 

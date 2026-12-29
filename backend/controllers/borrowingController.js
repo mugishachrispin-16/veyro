@@ -1,6 +1,6 @@
 const pool = require('../config/db');
 const logActivity = require('../utils/activityLogger');
-const { createNotification, notifyManagement } = require('../utils/notificationHelper');
+const { notifyUser, notifyManagementTemplate } = require('../utils/notificationHelper');
 const { parseNumber } = require('../utils/financial');
 
 const getBorrowings = async (req, res) => {
@@ -148,25 +148,29 @@ const createBorrowing = async (req, res) => {
 
     await logActivity(req.user.id, 'borrow', 'borrowing', `Borrowed ${quantity} of ${items[0].name} to ${borrower_name}${unitCostAtTime > 0 ? ` (replacement value: ${(quantity * unitCostAtTime).toFixed(2)})` : ''}`);
 
-    // Notify management about the borrowing
-    const borrowMsg = `${quantity} of ${items[0].name} borrowed by ${borrower_name}. Due: ${due_date}.${unitCostAtTime > 0 ? ` Replacement value: ${(quantity * unitCostAtTime).toFixed(2)}.` : ''}`;
-    await createNotification(
+    // Notify the creator and management about the borrowing
+    const borrowParams = {
+      quantity,
+      item: items[0].name,
+      borrower: borrower_name,
+      due: due_date,
+    };
+    await notifyUser(
       req.user.id,
-      'New Borrowing',
-      borrowMsg,
-      'borrowing',
-      result.insertId,
-      'info',
-      '/borrowings'
+      'borrowing.created',
+      borrowParams,
+      { module: 'borrowing', referenceId: result.insertId, type: 'info', route: '/borrowings' }
     );
-    await notifyManagement(
-      'New Borrowing',
-      borrowMsg,
-      'borrowing',
-      result.insertId,
-      req.user.id,
-      'info',
-      '/borrowings'
+    await notifyManagementTemplate(
+      'borrowing.created',
+      borrowParams,
+      {
+        module: 'borrowing',
+        referenceId: result.insertId,
+        excludeUserId: req.user.id,
+        type: 'info',
+        route: '/borrowings',
+      }
     );
 
     res.status(201).json({ id: result.insertId, message: 'Borrowing recorded successfully.', unit_cost_at_time: unitCostAtTime });

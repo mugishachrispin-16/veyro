@@ -1,8 +1,8 @@
-# MIZERO INVENTORY HUB — FINANCIAL VALIDATION REPORT
+# MIZERO TSS INVENTORY HUB — FINANCIAL VALIDATION REPORT
 
 **Date:** June 16, 2026  
 **Auditor:** Automated Financial Validation  
-**System:** Mizero Inventory Hub (School Inventory Management)
+**System:** Mizero TSS Inventory Hub (School Inventory Management)
 
 ---
 

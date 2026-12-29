@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useI18n } from '../i18n/I18nContext';
 
 /**
  * OfflineIndicator — shows a persistent banner when the device goes offline.
@@ -7,6 +8,7 @@ import { useState, useEffect } from 'react';
  * Does NOT interfere with existing UI — renders as a fixed overlay banner.
  */
 export default function OfflineIndicator() {
+  const { t } = useI18n();
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
 
   useEffect(() => {
@@ -52,7 +54,7 @@ export default function OfflineIndicator() {
           <line x1="12" y1="20" x2="12.01" y2="20" />
         </svg>
         <span className="text-sm font-semibold">
-          You are offline — Inventory changes require an internet connection
+          {t('You are offline — Inventory changes require an internet connection')}
         </span>
       </div>
     </div>

@@ -7,6 +7,7 @@ import {
   HiOutlineExclamation, HiOutlineCheck, HiOutlineTrash, HiOutlineClock,
   HiOutlineFilter
 } from 'react-icons/hi';
+import { useI18n } from '../i18n/I18nContext';
 
 const NOTIF_STYLES = {
   success: {
@@ -23,7 +24,7 @@ const NOTIF_STYLES = {
   },
   info: {
     icon: HiOutlineInformationCircle,
-    bg: 'rgba(139, 158, 255, 0.12)',
+    bg: 'rgba(40, 123, 255, 0.12)',
     color: 'var(--primary)',
     label: 'Info',
   },
@@ -51,6 +52,7 @@ function getTimeAgo(dateString) {
 }
 
 export default function Notifications() {
+  const { t } = useI18n();
   const { notifications, markAsRead, markAllAsRead, fetchNotifications, unreadCount } = useNotifications();
   const [filter, setFilter] = useState('all'); // 'all' | 'unread'
 
@@ -81,13 +83,13 @@ export default function Notifications() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-            Notifications
+            {t('Notifications')}
           </h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
-            Stay updated with system alerts and events
+            {t('Stay updated with system alerts and events')}
             {unreadCount > 0 && (
               <span className="ml-2 font-semibold" style={{ color: 'var(--primary)' }}>
-                ({unreadCount} unread)
+                {t('({{count}} unread)', { count: unreadCount })}
               </span>
             )}
           </p>
@@ -98,7 +100,7 @@ export default function Notifications() {
               onClick={markAllAsRead}
               className="btn-secondary flex items-center gap-2 text-sm whitespace-nowrap"
             >
-              <HiOutlineCheckCircle className="w-4 h-4" /> Mark All Read
+              <HiOutlineCheckCircle className="w-4 h-4" /> {t('Mark All Read')}
             </button>
           )}
           <button
@@ -106,7 +108,7 @@ export default function Notifications() {
             className="btn-secondary flex items-center gap-2 text-sm whitespace-nowrap"
             style={{ color: 'var(--text-muted)' }}
           >
-            <HiOutlineTrash className="w-4 h-4" /> Clean Up
+            <HiOutlineTrash className="w-4 h-4" /> {t('Clean Up')}
           </button>
         </div>
       </div>
@@ -120,7 +122,7 @@ export default function Notifications() {
             filter === 'all' ? 'chip-active' : 'chip-inactive'
           }`}
         >
-          All
+          {t('All')}
         </button>
         <button
           onClick={() => setFilter('unread')}
@@ -128,7 +130,7 @@ export default function Notifications() {
             filter === 'unread' ? 'chip-active' : 'chip-inactive'
           }`}
         >
-          Unread {unreadCount > 0 && `(${unreadCount})`}
+          {t('Unread')} {unreadCount > 0 && `(${unreadCount})`}
         </button>
       </div>
 
@@ -145,16 +147,17 @@ export default function Notifications() {
           >
             <HiOutlineInformationCircle className="w-12 h-12 mb-3 opacity-40" />
             <p className="text-sm font-medium">
-              {filter === 'unread' ? 'No unread notifications' : 'No notifications yet'}
+              {filter === 'unread' ? t('No unread notifications') : t('No notifications yet')}
             </p>
             <p className="text-xs mt-1" style={{ color: 'var(--text-disabled)' }}>
               {filter === 'unread'
-                ? 'All caught up! Great job.'
-                : 'Notifications will appear here when events occur.'}
+                ? t('All caught up! Great job.')
+                : t('Notifications will appear here when events occur.')}
             </p>
           </div>
         ) : (
           filteredNotifs.map((n) => {
+  
             const style = NOTIF_STYLES[n.type] || NOTIF_STYLES.info;
             const Icon = style.icon;
 
@@ -164,7 +167,7 @@ export default function Notifications() {
                 className="flex items-start gap-4 rounded-xl border px-5 py-4 transition-all duration-200 hover:shadow-sm"
                 style={{
                   backgroundColor: !n.is_read
-                    ? 'rgba(139, 158, 255, 0.03)'
+                    ? 'rgba(40, 123, 255, 0.03)'
                     : 'var(--card-bg)',
                   borderColor: !n.is_read
                     ? 'var(--primary)'
@@ -211,7 +214,7 @@ export default function Notifications() {
                             color: style.color,
                           }}
                         >
-                          {style.label}
+                          {t(style.label)}
                         </span>
                         {/* Module */}
                         <span
@@ -251,7 +254,7 @@ export default function Notifications() {
                           onClick={() => markAsRead(n.id)}
                           className="rounded-lg p-2 transition-all duration-150 hover:bg-gray-100 dark:hover:bg-gray-800"
                           style={{ color: 'var(--primary)' }}
-                          title="Mark as read"
+                          title={t('Mark as read')}
                         >
                           <HiOutlineCheck className="w-4 h-4" />
                         </button>

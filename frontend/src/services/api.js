@@ -161,10 +161,20 @@ api.interceptors.response.use(
     }
 
     // --- 401 → force re-login ---------------------------------------------
+    // Exception: the login request itself. A 401 there means "wrong email or
+    // password", which the login page renders inline. Redirecting would hard
+    // reload the SPA and wipe that message, so the user saw a blink instead of
+    // an error.
     if (error.response?.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.location.href = '/login';
+      const isLoginAttempt = (originalRequest?.url || '').includes('/auth/login');
+      if (!isLoginAttempt) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        // Avoid a reload loop when the expired session is already on /login.
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login';
+        }
+      }
     }
 
     return Promise.reject(error);

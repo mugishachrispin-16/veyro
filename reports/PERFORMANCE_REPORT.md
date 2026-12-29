@@ -1,8 +1,8 @@
-# MIZERO INVENTORY HUB — PERFORMANCE REPORT
+# MIZERO TSS INVENTORY HUB — PERFORMANCE REPORT
 
 **Date:** June 16, 2026  
 **Auditor:** Automated Performance Audit  
-**System:** Mizero Inventory Hub (School Inventory Management)
+**System:** Mizero TSS Inventory Hub (School Inventory Management)
 
 ---
 

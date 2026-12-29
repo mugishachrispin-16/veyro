@@ -6,6 +6,8 @@ import Modal from '../components/Modal';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import { HiOutlinePlus, HiOutlineEye } from 'react-icons/hi';
+import { toInt } from '../utils/numeric';
+import { useI18n } from '../i18n/I18nContext';
 
 const SORT_OPTIONS = [
   { value: 'created_at', label: 'Date' },
@@ -21,6 +23,7 @@ const TYPE_OPTIONS = [
 ];
 
 export default function Adjustments() {
+  const { t } = useI18n();
   const { user, getUserDepartments } = useAuth();
   const userDeptIds = getUserDepartments();
   const [records, setRecords] = useState([]);
@@ -33,7 +36,7 @@ export default function Adjustments() {
   const [showModal, setShowModal] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState(null);
-  const [form, setForm] = useState({ item_id: '', adjustment_type: 'increase', quantity: 1, reason: '', notes: '' });
+  const [form, setForm] = useState({ item_id: '', adjustment_type: 'increase', quantity: '', reason: '', notes: '' });
 
   const fetchRecords = useCallback(async (pageNum) => {
     try {
@@ -79,10 +82,10 @@ export default function Adjustments() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await api.post('/adjustments', form);
+      await api.post('/adjustments', { ...form, quantity: toInt(form.quantity) });
       toast.success('Adjustment recorded');
       setShowModal(false);
-      setForm({ item_id: '', adjustment_type: 'increase', quantity: 1, reason: '', notes: '' });
+      setForm({ item_id: '', adjustment_type: 'increase', quantity: '', reason: '', notes: '' });
       fetchRecords();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Adjustment failed');
@@ -91,13 +94,13 @@ export default function Adjustments() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>Stock Adjustments</h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Correct inventory levels by recording increases or decreases</p>
+          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>{t('Stock Adjustments')}</h1>
+          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{t('Correct inventory levels by recording increases or decreases')}</p>
         </div>
         <button onClick={() => setShowModal(true)} className="btn-primary flex items-center gap-2">
-          <HiOutlinePlus className="w-4 h-4" /> New Adjustment
+          <HiOutlinePlus className="w-4 h-4" /> {t('New Adjustment')}
         </button>
       </div>
 
@@ -120,17 +123,17 @@ export default function Adjustments() {
           <table className="w-full">
             <thead style={{ backgroundColor: 'var(--bg-secondary)' }}>
               <tr>
-                <th className="table-header">Date</th>
-                <th className="table-header">Item</th>
-                <th className="table-header">Type</th>
-                <th className="table-header">Quantity</th>
-                <th className="table-header">Reason</th>
-              <th className="table-header">By</th>
-              <th className="table-header">Actions</th>
+                <th className="table-header">{t('Date')}</th>
+                <th className="table-header">{t('Item')}</th>
+                <th className="table-header">{t('Type')}</th>
+                <th className="table-header">{t('Quantity')}</th>
+                <th className="table-header">{t('Reason')}</th>
+              <th className="table-header">{t('By')}</th>
+              <th className="table-header">{t('Actions')}</th>
             </tr>
             </thead>
             <tbody className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
-              {records.map((r) => (
+              {records.map((r) => {  return  (
                 <tr key={r.id} className="table-row">
                   <td className="table-cell">{new Date(r.created_at).toLocaleDateString()}</td>
                   <td className="table-cell font-medium">{r.item_name}</td>
@@ -145,19 +148,19 @@ export default function Adjustments() {
                   <td className="table-cell">{r.reason}</td>
                   <td className="table-cell">{r.created_by_name || '-'}</td>
                   <td className="table-cell">
-                    <button onClick={() => { setSelectedRecord(r); setShowDetail(true); }} className="text-blue-600 hover:text-blue-800" title="View Details">
+                    <button onClick={() => { setSelectedRecord(r); setShowDetail(true); }} className="text-blue-600 hover:text-blue-800" title={t('View Details')}>
                       <HiOutlineEye className="w-4 h-4" />
                     </button>
                   </td>
                 </tr>
-              ))}
-              {!records.length && <tr><td colSpan={7} className="text-center py-8" style={{ color: 'var(--text-muted)' }}>No adjustments found</td></tr>}
+              ); })}
+              {!records.length && <tr><td colSpan={7} className="text-center py-8" style={{ color: 'var(--text-muted)' }}>{t('No adjustments found')}</td></tr>}
             </tbody>
           </table>
         </div>
         <div className="p-4 flex items-center justify-between">
           <span className="text-sm" style={{ color: 'var(--text-muted)' }}>
-            Showing {records.length ? ((pagination.page - 1) * pageSize) + 1 : 0}-{Math.min(pagination.page * pageSize, pagination.total)} of {pagination.total} records
+            {t('Showing')} {records.length ? ((pagination.page - 1) * pageSize) + 1 : 0}-{Math.min(pagination.page * pageSize, pagination.total)} {t('of')} {pagination.total} records
           </span>
           <Pagination page={pagination.page} pages={pagination.pages} onPageChange={(p) => {
             setPagination(prev => ({ ...prev, page: p }));
@@ -166,100 +169,100 @@ export default function Adjustments() {
         </div>
       </div>
 
-      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title="New Stock Adjustment">
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={t('New Stock Adjustment')}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="form-label">Department *</label>
+            <label className="form-label">{t('Department *')}</label>
             <select className="form-input" value={selectedDeptId} onChange={(e) => { setSelectedDeptId(e.target.value); setForm({ ...form, item_id: '' }); }} required>
-              <option value="">Select Department</option>
+              <option value="">{t('Select Department')}</option>
               {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
           </div>
           <div>
-            <label className="form-label">Item *</label>
+            <label className="form-label">{t('Item *')}</label>
             <select className="form-input" value={form.item_id} onChange={(e) => setForm({ ...form, item_id: e.target.value })} required disabled={!selectedDeptId}>
-              <option value="">{selectedDeptId ? 'Select Item' : 'Select a department first'}</option>
+              <option value="">{selectedDeptId ? t('Select Item') : t('Select a department first')}</option>
               {items.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.sku}){item.quantity !== undefined ? ` - Qty: ${item.quantity}` : ''}</option>)}
             </select>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="form-label">Adjustment Type *</label>
+              <label className="form-label">{t('Adjustment Type *')}</label>
               <select className="form-input" value={form.adjustment_type} onChange={(e) => setForm({ ...form, adjustment_type: e.target.value })}>
-                <option value="increase">Increase</option>
-                <option value="decrease">Decrease</option>
+                <option value="increase">{t('Increase')}</option>
+                <option value="decrease">{t('Decrease')}</option>
               </select>
             </div>
             <div>
-              <label className="form-label">Quantity *</label>
-              <input type="number" className="form-input" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: parseInt(e.target.value) || 0 })} min="1" required />
+              <label className="form-label">{t('Quantity *')}</label>
+              <input type="number" className="form-input" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} min="1" placeholder="e.g. 5" required />
             </div>
           </div>
           <div>
-            <label className="form-label">Reason *</label>
+            <label className="form-label">{t('Reason *')}</label>
             <select className="form-input" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} required>
-              <option value="">Select Reason</option>
-              <option value="inventory_correction">Inventory Correction</option>
-              <option value="damage">Damage</option>
-              <option value="lost">Lost</option>
-              <option value="found">Found</option>
-              <option value="other">Other</option>
+              <option value="">{t('Select Reason')}</option>
+              <option value="inventory_correction">{t('Inventory Correction')}</option>
+              <option value="damage">{t('Damage')}</option>
+              <option value="lost">{t('Lost')}</option>
+              <option value="found">{t('Found')}</option>
+              <option value="other">{t('Other')}</option>
             </select>
           </div>
           <div>
-            <label className="form-label">Notes</label>
+            <label className="form-label">{t('Notes')}</label>
             <textarea className="form-input" rows="3" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </div>
           <div className="flex gap-2 justify-end">
-            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">Cancel</button>
-            <button type="submit" className="btn-primary">Record Adjustment</button>
+            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">{t('Cancel')}</button>
+            <button type="submit" className="btn-primary">{t('Record Adjustment')}</button>
           </div>
         </form>
       </Modal>
 
       {/* Detail Modal */}
-      <Modal isOpen={showDetail} onClose={() => { setShowDetail(false); setSelectedRecord(null); }} title="Adjustment Details" size="md">
+      <Modal isOpen={showDetail} onClose={() => { setShowDetail(false); setSelectedRecord(null); }} title={t('Adjustment Details')} size="md">
         {selectedRecord && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Date</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Date')}</label>
                 <p className="font-medium">{new Date(selectedRecord.created_at).toLocaleString()}</p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Item</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Item')}</label>
                 <p className="font-medium">{selectedRecord.item_name}</p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">SKU</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('SKU')}</label>
                 <p className="font-medium font-mono text-sm">{selectedRecord.item_sku}</p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Adjustment Type</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Adjustment Type')}</label>
                 <span className={selectedRecord.adjustment_type === 'increase' ? 'badge-success' : 'badge-danger'}>
                   {selectedRecord.adjustment_type}
                 </span>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Quantity</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Quantity')}</label>
                 <p className={`font-semibold text-lg ${selectedRecord.adjustment_type === 'increase' ? 'text-green-600' : 'text-red-600'}`}>
                   {selectedRecord.adjustment_type === 'increase' ? '+' : '-'}{selectedRecord.quantity}
                 </p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Reason</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Reason')}</label>
                 <p className="font-medium capitalize">{selectedRecord.reason?.replace(/_/g, ' ')}</p>
               </div>
             </div>
             {selectedRecord.notes && (
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Notes</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Notes')}</label>
                 <p className="text-gray-700 bg-gray-50 rounded-lg p-3">{selectedRecord.notes}</p>
               </div>
             )}
             <div className="border-t pt-4 grid grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Recorded By</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Recorded By')}</label>
                 <p className="font-medium">{selectedRecord.created_by_name || '-'}</p>
               </div>
             </div>

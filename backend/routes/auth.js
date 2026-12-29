@@ -2,7 +2,7 @@ const express = require('express');
 const { body } = require('express-validator');
 const rateLimit = require('express-rate-limit');
 const router = express.Router();
-const { login, getCurrentUser, changePassword, resetPassword, updateProfile } = require('../controllers/authController');
+const { login, updateLanguage, getCurrentUser, changePassword, resetPassword, updateProfile } = require('../controllers/authController');
 const authenticate = require('../middleware/auth');
 const authorize = require('../middleware/rbac');
 const validate = require('../middleware/validate');
@@ -39,6 +39,11 @@ router.post('/login', loginLimiter, [
 ], validate, login);
 
 router.get('/me', authenticate, getCurrentUser);
+
+// Interface language preference (English / French)
+router.put('/language', authenticate, [
+  body('language').isIn(['en', 'fr']).withMessage('Language must be "en" or "fr"')
+], validate, updateLanguage);
 
 router.put('/change-password', authenticate, [
   body('current_password').notEmpty().withMessage('Current password is required'),

@@ -1,5 +1,5 @@
 # ============================================
-# Mizero Inventory Hub — Backend Dockerfile
+# Mizero TSS Inventory Hub — Backend Dockerfile
 # ============================================
 
 # ---- Build Stage ----
@@ -34,11 +34,11 @@ RUN mkdir -p /app/uploads /app/database\ backup && \
 USER appuser
 
 # Expose API port
-EXPOSE 5000
+EXPOSE 3030
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:5000/api/health || exit 1
+  CMD wget -q -O /dev/null http://127.0.0.1:3030/api/health || exit 1
 
 # Start the server
 CMD ["node", "server.js"]

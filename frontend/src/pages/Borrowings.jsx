@@ -8,6 +8,8 @@ import toast from 'react-hot-toast';
 import { HiOutlinePlus, HiOutlineDownload, HiOutlineEye } from 'react-icons/hi';
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
+import { toInt } from '../utils/numeric';
+import { useI18n } from '../i18n/I18nContext';
 
 const SORT_OPTIONS = [
   { value: 'created_at', label: 'Date Created' },
@@ -28,6 +30,7 @@ const STATUS_OPTIONS = [
 ];
 
 export default function Borrowings() {
+  const { t } = useI18n();
   const { user, getUserDepartments } = useAuth();
   const userDeptIds = getUserDepartments();
   const [records, setRecords] = useState([]);
@@ -42,7 +45,7 @@ export default function Borrowings() {
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const today = new Date().toISOString().split('T')[0];
-  const [form, setForm] = useState({ item_id: '', borrower_name: '', borrower_phone: '', quantity: 1, borrow_date: today, due_date: '' });
+  const [form, setForm] = useState({ item_id: '', borrower_name: '', borrower_phone: '', quantity: '', borrow_date: today, due_date: '' });
 
   const fetchRecords = useCallback(async (pageNum) => {
     try {
@@ -94,11 +97,11 @@ export default function Borrowings() {
     }
     setSubmitting(true);
     try {
-      await api.post('/borrowings', { ...form, department_id: selectedDeptId });
+      await api.post('/borrowings', { ...form, quantity: toInt(form.quantity), department_id: selectedDeptId });
       toast.success('Borrowing recorded');
       setShowModal(false);
       setSelectedDeptId('');
-      setForm({ item_id: '', borrower_name: '', borrower_phone: '', quantity: 1, borrow_date: today, due_date: '' });
+      setForm({ item_id: '', borrower_name: '', borrower_phone: '', quantity: '', borrow_date: today, due_date: '' });
       fetchRecords();
     } catch (error) {
       const msg = error.response?.data?.message || 'Failed to record borrowing';
@@ -124,10 +127,10 @@ export default function Borrowings() {
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(18);
-      doc.text('MIZERO INVENTORY HUB', pw / 2, 20, { align: 'center' });
+      doc.text('VEYRO INVENTORY HUB', pw / 2, 20, { align: 'center' });
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(14);
-      doc.text('Borrowing Receipt', pw / 2, 28, { align: 'center' });
+      doc.text(translateNow('Borrowing Receipt'), pw / 2, 28, { align: 'center' });
 
       const lbl = (field, val) => [field, val];
       const body = [
@@ -160,12 +163,12 @@ export default function Borrowings() {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
       doc.setTextColor(60);
-      doc.text('Checked By: ________________________', 20, pageH - 42);
-      doc.text('Approved By: ______________________', 20, pageH - 30);
+      doc.text(translateNow('Checked By: ________________________'), 20, pageH - 42);
+      doc.text(translateNow('Approved By: ______________________'), 20, pageH - 30);
       doc.setFontSize(8);
       doc.setTextColor(120);
-      doc.text('(Signature)', 20, pageH - 37);
-      doc.text('(Signature)', 20, pageH - 25);
+      doc.text(translateNow('(Signature)'), 20, pageH - 37);
+      doc.text(translateNow('(Signature)'), 20, pageH - 25);
 
       doc.setFontSize(8);
       doc.setTextColor(150);
@@ -191,13 +194,13 @@ export default function Borrowings() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>Borrowings</h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Track non-consumable items lent out to borrowers</p>
+          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>{t('Borrowings')}</h1>
+          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{t('Track non-consumable items lent out to borrowers')}</p>
         </div>
         <button onClick={() => setShowModal(true)} className="btn-primary flex items-center gap-2">
-          <HiOutlinePlus className="w-4 h-4" /> New Borrowing
+          <HiOutlinePlus className="w-4 h-4" /> {t('New Borrowing')}
         </button>
       </div>
 
@@ -221,19 +224,19 @@ export default function Borrowings() {
           <table className="w-full">
             <thead style={{ backgroundColor: 'var(--bg-secondary)' }}>
               <tr>
-                <th className="table-header">Borrower</th>
-                <th className="table-header">Phone</th>
-                <th className="table-header">Item</th>
-                <th className="table-header">Qty</th>
-                <th className="table-header">Borrow Date</th>
-                <th className="table-header">Due Date</th>
-                <th className="table-header">Status</th>
-                <th className="table-header">Recorded By</th>
-                <th className="table-header text-center">Actions</th>
+                <th className="table-header">{t('Borrower')}</th>
+                <th className="table-header">{t('Phone')}</th>
+                <th className="table-header">{t('Item')}</th>
+                <th className="table-header">{t('Qty')}</th>
+                <th className="table-header">{t('Borrow Date')}</th>
+                <th className="table-header">{t('Due Date')}</th>
+                <th className="table-header">{t('Status')}</th>
+                <th className="table-header">{t('Recorded By')}</th>
+                <th className="table-header text-center">{t('Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
-              {records.map((r) => (
+              {records.map((r) => {  return  (
                 <tr key={r.id} className="table-row">
                   <td className="table-cell font-medium">{r.borrower_name}</td>
                   <td className="table-cell">{r.borrower_phone || '-'}</td>
@@ -245,23 +248,23 @@ export default function Borrowings() {
                   <td className="table-cell">{r.created_by_name || '-'}</td>
                   <td className="table-cell">
                     <div className="flex gap-2 justify-center">
-                      <button onClick={() => { setSelectedRecord(r); setShowDetail(true); }} className="text-gray-600 hover:text-blue-600" title="View Details">
+                      <button onClick={() => { setSelectedRecord(r); setShowDetail(true); }} className="text-gray-600 hover:text-blue-600" title={t('View Details')}>
                         <HiOutlineEye className="w-4 h-4" />
                       </button>
-                      <button onClick={() => downloadReceipt(r.id)} className="text-blue-600 hover:text-blue-800" title="Download Receipt">
+                      <button onClick={() => downloadReceipt(r.id)} className="text-blue-600 hover:text-blue-800" title={t('Download Receipt')}>
                         <HiOutlineDownload className="w-4 h-4" />
                       </button>
                     </div>
                   </td>
                 </tr>
-              ))}
-              {!records.length && <tr><td colSpan={9} className="text-center py-8" style={{ color: 'var(--text-muted)' }}>No borrowings found</td></tr>}
+              ); })}
+              {!records.length && <tr><td colSpan={9} className="text-center py-8" style={{ color: 'var(--text-muted)' }}>{t('No borrowings found')}</td></tr>}
             </tbody>
           </table>
         </div>
         <div className="p-4 flex items-center justify-between">
           <span className="text-sm" style={{ color: 'var(--text-muted)' }}>
-            Showing {records.length ? ((pagination.page - 1) * pageSize) + 1 : 0}-{Math.min(pagination.page * pageSize, pagination.total)} of {pagination.total} records
+            {t('Showing')} {records.length ? ((pagination.page - 1) * pageSize) + 1 : 0}-{Math.min(pagination.page * pageSize, pagination.total)} {t('of')} {pagination.total} records
           </span>
           <Pagination page={pagination.page} pages={pagination.pages} onPageChange={(p) => {
             setPagination(prev => ({ ...prev, page: p }));
@@ -270,48 +273,48 @@ export default function Borrowings() {
         </div>
       </div>
 
-      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title="New Borrowing">
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={t('New Borrowing')}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="form-label">Department *</label>
+            <label className="form-label">{t('Department *')}</label>
             <select className="form-input" value={selectedDeptId} onChange={(e) => { setSelectedDeptId(e.target.value); setForm({ ...form, item_id: '' }); }} required>
-              <option value="">Select Department</option>
+              <option value="">{t('Select Department')}</option>
               {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
           </div>
           <div>
-            <label className="form-label">Item * (Non-Consumable only)</label>
+            <label className="form-label">{t('Item * (Non-Consumable only)')}</label>
             <select className="form-input" value={form.item_id} onChange={(e) => setForm({ ...form, item_id: e.target.value })} required disabled={!selectedDeptId}>
-              <option value="">{selectedDeptId ? 'Select Item' : 'Select a department first'}</option>
+              <option value="">{selectedDeptId ? t('Select Item') : t('Select a department first')}</option>
               {items.map((item) => <option key={item.id} value={item.id} disabled={item.quantity !== undefined && item.quantity < 1}>{item.name} ({item.sku}){item.quantity !== undefined ? ` - Available: ${item.quantity}` : ''}</option>)}
             </select>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="form-label">Quantity *</label>
-              <input type="number" className="form-input" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: parseInt(e.target.value) || 0 })} min="1" required />
+              <label className="form-label">{t('Quantity *')}</label>
+              <input type="number" className="form-input" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} min="1" placeholder="e.g. 2" required />
             </div>
             <div>
-              <label className="form-label">Borrow Date</label>
+              <label className="form-label">{t('Borrow Date')}</label>
               <input type="date" className="form-input" value={form.borrow_date} disabled />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="form-label">Borrower Name *</label>
+              <label className="form-label">{t('Borrower Name *')}</label>
               <input className="form-input" value={form.borrower_name} onChange={(e) => setForm({ ...form, borrower_name: e.target.value })} required />
             </div>
             <div>
-              <label className="form-label">Borrower Phone</label>
+              <label className="form-label">{t('Borrower Phone')}</label>
               <input className="form-input" value={form.borrower_phone} onChange={(e) => setForm({ ...form, borrower_phone: e.target.value })} />
             </div>
           </div>
           <div>
-            <label className="form-label">Due Date *</label>
+            <label className="form-label">{t('Due Date *')}</label>
             <input type="date" className="form-input" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} required />
           </div>
           <div className="flex gap-2 justify-end">
-            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">Cancel</button>
+            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">{t('Cancel')}</button>
             <button type="submit" className="btn-primary" disabled={submitting}>
               {submitting ? 'Recording...' : 'Record Borrowing'}
             </button>
@@ -320,59 +323,59 @@ export default function Borrowings() {
       </Modal>
 
       {/* Detail Modal */}
-      <Modal isOpen={showDetail} onClose={() => { setShowDetail(false); setSelectedRecord(null); }} title="Borrowing Details" size="md">
+      <Modal isOpen={showDetail} onClose={() => { setShowDetail(false); setSelectedRecord(null); }} title={t('Borrowing Details')} size="md">
         {selectedRecord && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Borrower Name</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Borrower Name')}</label>
                 <p className="font-medium">{selectedRecord.borrower_name}</p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Phone</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Phone')}</label>
                 <p className="font-medium">{selectedRecord.borrower_phone || '-'}</p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Item</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Item')}</label>
                 <p className="font-medium">{selectedRecord.item_name}</p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">SKU</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('SKU')}</label>
                 <p className="font-medium font-mono text-sm">{selectedRecord.item_sku}</p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Quantity</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Quantity')}</label>
                 <p className="font-semibold text-lg">{selectedRecord.quantity}</p>
               </div>
               {selectedRecord.unit_cost_at_time > 0 && (
                 <div>
-                  <label className="text-xs text-gray-500 uppercase tracking-wide">Replacement Value</label>
+                  <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Replacement Value')}</label>
                   <p className="font-semibold text-lg text-orange-600">
                     {Number(selectedRecord.unit_cost_at_time * selectedRecord.quantity).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                   </p>
                 </div>
               )}
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Status</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Status')}</label>
                 <div>{statusBadge(selectedRecord.status)}</div>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Borrow Date</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Borrow Date')}</label>
                 <p className="font-medium">{new Date(selectedRecord.borrow_date).toLocaleDateString()}</p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Due Date</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Due Date')}</label>
                 <p className="font-medium">{new Date(selectedRecord.due_date).toLocaleDateString()}</p>
               </div>
             </div>
             <div className="border-t pt-4 grid grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Recorded By</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Recorded By')}</label>
                 <p className="font-medium">{selectedRecord.created_by_name || '-'}</p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Receipt #</label>
-                <p className="font-medium font-mono text-sm">BRR-{String(selectedRecord.id).padStart(6, '0')}</p>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Receipt #')}</label>
+                <p className="font-medium font-mono text-sm">{t('BRR-')}{String(selectedRecord.id).padStart(6, '0')}</p>
               </div>
             </div>
           </div>

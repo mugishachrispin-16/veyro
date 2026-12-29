@@ -43,10 +43,17 @@ describe('🔐 Auth - Login', () => {
   });
 
   test('should return must_change_password flag on login', async () => {
+    const pool = require('../config/db');
     const auth = await loginAs('admin@mizero.com', 'password123');
     expect(auth.user).toHaveProperty('must_change_password');
-    // Admin already exists, so should be 0
-    expect(auth.user.must_change_password).toBe(false);
+    expect(typeof auth.user.must_change_password).toBe('boolean');
+
+    // The flag must mirror the stored value. Fresh installs seed the admin
+    // with must_change_password = 1, so it is not always false.
+    const [rows] = await pool.query(
+      "SELECT must_change_password FROM users WHERE email = 'admin@mizero.com'"
+    );
+    expect(auth.user.must_change_password).toBe(Boolean(rows[0].must_change_password));
   });
 });
 
@@ -62,6 +69,17 @@ describe('🔐 Auth - Get Current User', () => {
     expect(res.status).toBe(200);
     expect(res.body.user).toBeTruthy();
     expect(res.body.user.email).toBe('admin@mizero.com');
+  });
+
+  test('should expose the same role key as login so role checks survive a refresh', async () => {
+    const auth = await loginAs('admin@mizero.com', 'password123');
+    const res = await authRequest('get', '/api/auth/me', auth);
+
+    // The frontend replaces its stored user with /auth/me on every page load
+    // and reads `user.role`; without it staff were routed to the admin dashboard.
+    expect(res.body.user.role).toBe(auth.user.role);
+    expect(res.body.user.role).toBe('super_admin');
+    expect(res.body.user.role_name).toBe('super_admin');
   });
 });
 
@@ -116,4 +134,3 @@ describe('🔐 Auth - CSRF Protection', () => {
     expect(res.body.message).toMatch(/CSRF/i);
   });
 });
-

@@ -1,5 +1,15 @@
 -- ============================================
--- Mizero Inventory Hub - Database Schema
+-- Mizero TSS Inventory Hub - Database Schema (LEGACY BASE)
+-- ============================================
+-- ⚠️  DO NOT USE THIS FILE FOR FRESH INSTALLS.
+-- This file only contains the original base tables plus the Requests-module
+-- updates (allocation, due dates, returns). Tables added by later migrations
+-- (user_departments, budgets, suppliers, damage_liabilities,
+-- super_admin_audit_log, …) are NOT defined here, so an install from this
+-- file alone will fail.
+--
+-- Fresh install:      use database/schema-full.sql (+ seed.sql)
+-- Existing install:   run scripts/run-all-migrations.js
 -- ============================================
 
 CREATE DATABASE IF NOT EXISTS mizero_inventory;
@@ -39,6 +49,7 @@ CREATE TABLE users (
   role_id INT NOT NULL,
   department_id INT,
   status ENUM('active', 'inactive') DEFAULT 'active',
+  preferred_language VARCHAR(5) NOT NULL DEFAULT 'en',
   last_login TIMESTAMP NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -191,8 +202,13 @@ CREATE TABLE requests (
   requester_id INT NOT NULL,
   item_id INT NOT NULL,
   quantity INT NOT NULL,
+  allocated_quantity INT NOT NULL DEFAULT 0 COMMENT 'Actual quantity allocated (may be less than requested for partial allocation).',
+  remaining_quantity INT GENERATED ALWAYS AS (quantity - allocated_quantity) STORED COMMENT 'Quantity still pending allocation.',
+  due_date DATE NULL COMMENT 'Expected return date for non-consumable (returnable) items.',
   justification TEXT,
-  status ENUM('pending', 'approved', 'rejected', 'allocated') DEFAULT 'pending',
+  status ENUM('pending', 'approved', 'partially_allocated', 'rejected', 'allocated', 'cancelled') NOT NULL DEFAULT 'pending',
+  allocated_at TIMESTAMP NULL COMMENT 'When the first allocation was issued.',
+  returned_at TIMESTAMP NULL COMMENT 'When all allocated returnable units had been returned.',
   reviewed_by INT,
   reviewed_at TIMESTAMP NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -203,7 +219,55 @@ CREATE TABLE requests (
   INDEX idx_request_requester (requester_id),
   INDEX idx_request_item (item_id),
   INDEX idx_request_status (status),
-  INDEX idx_request_created (created_at)
+  INDEX idx_request_created (created_at),
+  INDEX idx_request_due_date (due_date),
+  INDEX idx_request_status_due (status, due_date),
+  CONSTRAINT chk_request_quantity_positive CHECK (quantity > 0),
+  CONSTRAINT chk_request_allocated_non_negative CHECK (allocated_quantity >= 0)
+);
+
+-- ============================================
+-- REQUEST ALLOCATIONS TABLE (one row per issue event)
+-- ============================================
+CREATE TABLE request_allocations (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  request_id INT NOT NULL,
+  quantity INT NOT NULL,
+  unit_cost_at_time DECIMAL(12,2) NOT NULL DEFAULT 0.00 COMMENT 'Item unit_cost snapshot at the moment of allocation (COGS).',
+  stock_out_id INT NULL COMMENT 'Stock-out row created for this allocation.',
+  allocated_by INT NULL,
+  allocated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE RESTRICT,
+  FOREIGN KEY (stock_out_id) REFERENCES stock_out(id) ON DELETE SET NULL,
+  FOREIGN KEY (allocated_by) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_req_alloc_request (request_id),
+  INDEX idx_req_alloc_date (allocated_at),
+  INDEX idx_req_alloc_stock_out (stock_out_id),
+  CONSTRAINT chk_req_alloc_quantity_positive CHECK (quantity > 0)
+);
+
+-- ============================================
+-- REQUEST RETURNS TABLE (one row per return event)
+-- ============================================
+CREATE TABLE request_returns (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  request_id INT NOT NULL,
+  allocation_id INT NULL COMMENT 'Allocation the returned units came from (optional).',
+  returned_quantity INT NOT NULL,
+  item_condition ENUM('good', 'damaged', 'lost') NOT NULL DEFAULT 'good',
+  unit_cost_at_time DECIMAL(12,2) NOT NULL DEFAULT 0.00 COMMENT 'Weighted unit cost of the allocations being returned (valuation).',
+  notes TEXT,
+  return_date DATE NOT NULL,
+  created_by INT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE RESTRICT,
+  FOREIGN KEY (allocation_id) REFERENCES request_allocations(id) ON DELETE SET NULL,
+  FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_req_return_request (request_id),
+  INDEX idx_req_return_date (return_date),
+  CONSTRAINT chk_req_return_quantity_positive CHECK (returned_quantity > 0)
 );
 
 -- ============================================

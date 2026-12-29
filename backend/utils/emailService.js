@@ -85,7 +85,7 @@ async function sendLowStockAlert(item, userEmails) {
     ``,
     `Please restock this item as soon as possible.`,
     ``,
-    `— Mizero Inventory Hub`,
+    `— Mizero TSS Inventory Hub`,
   ].join('\n');
 
   const html = `
@@ -115,7 +115,7 @@ async function sendLowStockAlert(item, userEmails) {
         <p style="margin-top: 20px; color: #6b7280;">Please restock this item as soon as possible.</p>
       </div>
       <div style="text-align: center; padding: 12px; color: #9ca3af; font-size: 12px;">
-        Mizero Inventory Hub — Automated Notification
+        Mizero TSS Inventory Hub — Automated Notification
       </div>
     </div>
   `;
@@ -149,7 +149,7 @@ async function sendOverdueReminder(borrowing, borrowerEmail) {
     ``,
     `Please return the item(s) as soon as possible.`,
     ``,
-    `— Mizero Inventory Hub`,
+    `— Mizero TSS Inventory Hub`,
   ].join('\n');
 
   const daysOverdue = Math.floor((new Date() - new Date(borrowing.due_date)) / (1000 * 60 * 60 * 24));
@@ -189,7 +189,7 @@ async function sendOverdueReminder(borrowing, borrowerEmail) {
         <p style="margin-top: 20px; color: #6b7280;">Please return the item(s) as soon as possible to avoid further escalation.</p>
       </div>
       <div style="text-align: center; padding: 12px; color: #9ca3af; font-size: 12px;">
-        Mizero Inventory Hub — Automated Notification
+        Mizero TSS Inventory Hub — Automated Notification
       </div>
     </div>
   `;
@@ -203,7 +203,7 @@ async function sendOverdueReminder(borrowing, borrowerEmail) {
 async function sendNotificationEmail(userEmail, userName, title, message) {
   if (!userEmail) return;
 
-  const subject = `📌 ${title} — Mizero Inventory Hub`;
+  const subject = `📌 ${title} — Mizero TSS Inventory Hub`;
   const text = [
     `Hello ${userName},`,
     ``,
@@ -212,7 +212,7 @@ async function sendNotificationEmail(userEmail, userName, title, message) {
     ``,
     `${message}`,
     ``,
-    `— Mizero Inventory Hub`,
+    `— Mizero TSS Inventory Hub`,
   ].join('\n');
 
   const html = `
@@ -225,7 +225,7 @@ async function sendNotificationEmail(userEmail, userName, title, message) {
         <p style="color: #374151; line-height: 1.6; white-space: pre-wrap;">${message}</p>
       </div>
       <div style="text-align: center; padding: 12px; color: #9ca3af; font-size: 12px;">
-        Mizero Inventory Hub — Automated Notification
+        Mizero TSS Inventory Hub — Automated Notification
       </div>
     </div>
   `;

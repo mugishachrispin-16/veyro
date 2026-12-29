@@ -1,8 +1,8 @@
-# Mizero Inventory Hub — Comprehensive Application Report
+# Mizero TSS Inventory Hub — Comprehensive Application Report
 
 ## Overview
 
-Mizero Inventory Hub is a **full-stack inventory management system** designed for organizations that need to track, manage, and control their physical assets and consumable supplies. It is built with React 18 (frontend) and Node.js/Express (backend) powered by MySQL 8, deployed via Docker.
+Mizero TSS Inventory Hub is a **full-stack inventory management system** designed for organizations that need to track, manage, and control their physical assets and consumable supplies. It is built with React 18 (frontend) and Node.js/Express (backend) powered by MySQL 8, deployed via Docker.
 
 ---
 
@@ -202,7 +202,7 @@ Mizero Inventory Hub is a **full-stack inventory management system** designed fo
 
 | Product | Cost | Customization | Control | Data Privacy |
 |---------|------|--------------|---------|-------------|
-| **Mizero Hub** | Free (self-hosted) | Full (open code) | Complete | 100% on your infrastructure |
+| **Mizero TSS Inventory Hub** | Free (self-hosted) | Full (open code) | Complete | 100% on your infrastructure |
 | Zoho Inventory | $39–$249/month | Limited | Vendor-controlled | Vendor's cloud |
 | Odoo Inventory | $24.90/user/month | Medium | Self-hosted option | Optional |
 | TradeGecko | $79–$439/month | Limited | Vendor-controlled | Vendor's cloud |
@@ -237,7 +237,7 @@ Mizero Inventory Hub is a **full-stack inventory management system** designed fo
 
 ## Conclusion
 
-Mizero Inventory Hub is a **production-grade, security-hardened inventory management system** that solves real operational problems for organizations that manage physical assets. It replaces spreadsheets, paper records, and expensive SaaS subscriptions with a self-hosted, fully customizable solution that puts data ownership back in the hands of the organization.
+Mizero TSS Inventory Hub is a **production-grade, security-hardened inventory management system** that solves real operational problems for organizations that manage physical assets. It replaces spreadsheets, paper records, and expensive SaaS subscriptions with a self-hosted, fully customizable solution that puts data ownership back in the hands of the organization.
 
 With features spanning inventory tracking, borrowing with liability management, stock request workflows, financial analytics, and comprehensive role-based access control — it serves as a complete operational backbone for schools, warehouses, offices, NGOs, hospitals, and government agencies.
 

@@ -1,6 +1,7 @@
 import { useState, useEffect, memo } from 'react';
 import api from '../services/api';
 import { HiOutlineSearch, HiOutlineX, HiOutlineCalendar } from 'react-icons/hi';
+import { useI18n } from '../i18n/I18nContext';
 
 const FilterBar = memo(function FilterBar({
   onFilterChange,
@@ -28,6 +29,7 @@ const FilterBar = memo(function FilterBar({
   onPageSizeChange,
   extraFilters
 }) {
+  const { t } = useI18n();
   const [search, setSearch] = useState('');
   const [datePreset, setDatePreset] = useState('');
   const [fromDate, setFromDate] = useState('');
@@ -136,7 +138,7 @@ const FilterBar = memo(function FilterBar({
             <HiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--text-disabled)' }} />
             <input
               type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-              placeholder={searchPlaceholder}
+              placeholder={t(searchPlaceholder)}
               className="form-input"
               style={{ width: '100%', paddingLeft: '2.5rem' }}
             />
@@ -152,44 +154,44 @@ const FilterBar = memo(function FilterBar({
           <div className="flex items-center gap-2">
             <HiOutlineCalendar className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} />
             <select value={datePreset} onChange={(e) => setDatePreset(e.target.value)} className="form-input w-auto">
-              <option value="">All {dateRangeLabel}s</option>
-              <option value="today">Today</option>
-              <option value="yesterday">Yesterday</option>
-              <option value="this_week">This Week</option>
-              <option value="this_month">This Month</option>
-              <option value="custom">Custom Range</option>
+              <option value="">{t('All {{label}}s', { label: t(dateRangeLabel) })}</option>
+              <option value="today">{t('Today')}</option>
+              <option value="yesterday">{t('Yesterday')}</option>
+              <option value="this_week">{t('This Week')}</option>
+              <option value="this_month">{t('This Month')}</option>
+              <option value="custom">{t('Custom Range')}</option>
             </select>
           </div>
         )}
 
         {showStatus && statusOptions.length > 0 && (
           <select value={status} onChange={(e) => setStatus(e.target.value)} className="form-input w-auto">
-            <option value="">All {statusLabel}</option>
-            {statusOptions.map((opt) => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
+            <option value="">{t('All {{label}}', { label: t(statusLabel) })}</option>
+            {statusOptions.map((opt) => (<option key={opt.value} value={opt.value}>{t(opt.label)}</option>))}
           </select>
         )}
 
         {showType && typeOptions.length > 0 && (
           <select value={type} onChange={(e) => setType(e.target.value)} className="form-input w-auto">
-            <option value="">All Types</option>
-            {typeOptions.map((opt) => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
+            <option value="">{t('All types')}</option>
+            {typeOptions.map((opt) => (<option key={opt.value} value={opt.value}>{t(opt.label)}</option>))}
           </select>
         )}
 
         {showDepartment && (
           <select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className="form-input w-auto">
-            <option value="">All Departments</option>
+            <option value="">{t('All departments')}</option>
             {departments.map((d) => (<option key={d.id} value={d.id}>{d.name}</option>))}
           </select>
         )}
 
         {showAmountRange && (
           <div className="flex items-center gap-2">
-            <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{amountLabel}:</span>
-            <input type="number" value={minAmount} onChange={(e) => setMinAmount(e.target.value)} placeholder="Min"
+            <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{t(amountLabel)}:</span>
+            <input type="number" value={minAmount} onChange={(e) => setMinAmount(e.target.value)} placeholder={t('Min')}
               className="form-input" style={{ width: '5rem' }} min="0" step="0.01" />
             <span className="text-xs" style={{ color: 'var(--text-disabled)' }}>-</span>
-            <input type="number" value={maxAmount} onChange={(e) => setMaxAmount(e.target.value)} placeholder="Max"
+            <input type="number" value={maxAmount} onChange={(e) => setMaxAmount(e.target.value)} placeholder={t('Max')}
               className="form-input" style={{ width: '5rem' }} min="0" step="0.01" />
           </div>
         )}
@@ -197,11 +199,11 @@ const FilterBar = memo(function FilterBar({
         {showSort && sortOptions.length > 0 && (
           <div className="flex items-center gap-2">
             <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="form-input w-auto">
-              {sortOptions.map((opt) => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
+              {sortOptions.map((opt) => (<option key={opt.value} value={opt.value}>{t(opt.label)}</option>))}
             </select>
             <button onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
               className="form-input" style={{ padding: '0.5rem', cursor: 'pointer', width: 'auto' }}
-              title={sortOrder === 'asc' ? 'Ascending' : 'Descending'}>
+              title={sortOrder === 'asc' ? t('Ascending') : t('Descending')}>
               {sortOrder === 'asc' ? '↑' : '↓'}
             </button>
           </div>
@@ -209,7 +211,7 @@ const FilterBar = memo(function FilterBar({
 
         {hasActiveFilters && (
           <button onClick={resetFilters} className="btn-secondary flex items-center gap-1 text-sm">
-            <HiOutlineX className="w-3.5 h-3.5" /> Reset
+            <HiOutlineX className="w-3.5 h-3.5" /> {t('Reset')}
           </button>
         )}
       </div>
@@ -217,26 +219,26 @@ const FilterBar = memo(function FilterBar({
       {datePreset === 'custom' && (
         <div className="flex items-center gap-3">
           <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} style={inputStyle}
-            onFocus={(e) => { e.target.style.borderColor = 'var(--accent-blue)'; e.target.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.15)'; }}
+            onFocus={(e) => { e.target.style.borderColor = 'var(--accent-blue)'; e.target.style.boxShadow = '0 0 0 3px rgba(40, 123, 255, 0.15)'; }}
             onBlur={(e) => { e.target.style.borderColor = 'var(--border-color)'; e.target.style.boxShadow = 'none'; }} />
-          <span className="text-xs" style={{ color: 'var(--text-disabled)' }}>to</span>
+          <span className="text-xs" style={{ color: 'var(--text-disabled)' }}>{t('to')}</span>
           <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} style={inputStyle}
-            onFocus={(e) => { e.target.style.borderColor = 'var(--accent-blue)'; e.target.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.15)'; }}
+            onFocus={(e) => { e.target.style.borderColor = 'var(--accent-blue)'; e.target.style.boxShadow = '0 0 0 3px rgba(40, 123, 255, 0.15)'; }}
             onBlur={(e) => { e.target.style.borderColor = 'var(--border-color)'; e.target.style.boxShadow = 'none'; }} />
         </div>
       )}
 
       {showItemFilter && (
         <div className="relative">
-          <label className="block text-xs mb-1" style={{ color: 'var(--text-muted)' }}>Filter by Item:</label>
+          <label className="block text-xs mb-1" style={{ color: 'var(--text-muted)' }}>{t('Filter by item')}:</label>
           <input type="text" value={itemSearch}
             onChange={(e) => { setItemSearch(e.target.value); setShowItemDropdown(true); setItemId(''); }}
-            placeholder="Type item name or SKU..."
+            placeholder={t('Type item name or SKU...')}
             style={{ ...inputStyle, width: '100%', maxWidth: '24rem' }}
             onFocus={() => itemSearch.length >= 1 && setShowItemDropdown(true)}
             onBlur={() => setTimeout(() => setShowItemDropdown(false), 200)} />
           {itemId && (
-            <span className="ml-2 text-xs" style={{ color: 'var(--accent-green)' }}>Selected: {items.find(i => String(i.id) === String(itemId))?.name || itemSearch}</span>
+            <span className="ml-2 text-xs" style={{ color: 'var(--accent-green)' }}>{t('Selected')}: {items.find(i => String(i.id) === String(itemId))?.name || itemSearch}</span>
           )}
           {showItemDropdown && items.length > 0 && (
             <div className="absolute z-20 mt-1 w-full max-w-md rounded-lg shadow-lg max-h-48 overflow-y-auto"
@@ -249,7 +251,7 @@ const FilterBar = memo(function FilterBar({
                   <span className="font-medium">{item.name}</span>
                   <span className="ml-2 text-xs" style={{ color: 'var(--text-muted)' }}>{item.sku}</span>
                   {item.quantity !== undefined && (
-                    <span className="ml-2 text-xs" style={{ color: 'var(--text-muted)' }}>Qty: {item.quantity}</span>
+                    <span className="ml-2 text-xs" style={{ color: 'var(--text-muted)' }}>{t('Qty')}: {item.quantity}</span>
                   )}
                 </button>
               ))}
@@ -262,7 +264,7 @@ const FilterBar = memo(function FilterBar({
 
       {showPageSize && onPageSizeChange && (
         <div className="flex items-center gap-2">
-          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Rows per page:</span>
+          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('Rows per page')}:</span>
           <select value={pageSize} onChange={(e) => onPageSizeChange(Number(e.target.value))} style={inputStyle}>
             <option value={10}>10</option>
             <option value={25}>25</option>

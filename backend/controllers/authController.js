@@ -103,10 +103,10 @@ const login = async (req, res) => {
         });
       }
 
-      return res.status(401).json({
-        success: false,
-        message: `Invalid email or password. ${remainingAttempts} attempt(s) remaining before lockout.`
-      });
+      // Same message as the unknown-email branch above: the response must not
+      // reveal whether the address exists. Attempt counts stay server-side in
+      // the activity log and are only surfaced through the 429 lockout reply.
+      return res.status(401).json({ success: false, message: 'Invalid email or password.' });
     }
 
     // Successful login — reset lockout counter
@@ -140,7 +140,8 @@ const login = async (req, res) => {
         role_id: user.role_id,
         department_id: user.department_id,
         department_ids,
-        must_change_password: mustChangePassword
+        must_change_password: mustChangePassword,
+        language: user.preferred_language || 'en'
       }
     });
   } catch (error) {
@@ -153,6 +154,7 @@ const getCurrentUser = async (req, res) => {
   try {
     const [users] = await pool.query(
       `SELECT u.id, u.full_name, u.email, u.role_id, u.department_id, u.status,
+              u.preferred_language,
               r.name as role_name, d.name as department_name
        FROM users u
        JOIN roles r ON u.role_id = r.id
@@ -169,10 +171,38 @@ const getCurrentUser = async (req, res) => {
     const [userDepts] = await pool.query('SELECT department_id FROM user_departments WHERE user_id = ?', [req.user.id]);
     users[0].department_ids = userDepts.map(d => d.department_id);
 
+    // /auth/me must expose the same `role` key as /auth/login. The frontend's
+    // AuthContext overwrites the stored user with this response on every page
+    // load, so without it `hasRole('staff')` silently became false after a
+    // refresh and staff were routed to the admin dashboard.
+    users[0].role = users[0].role_name;
+
+    // Language preference follows the account across devices/browsers.
+    users[0].language = users[0].preferred_language || 'en';
+
     res.json({ user: users[0] });
   } catch (error) {
     req.log.error({ err: error }, 'Get current user error');
     res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+/**
+ * Update the signed-in user's interface language.
+ * Only 'en' and 'fr' are accepted; anything else keeps the stored value.
+ */
+const updateLanguage = async (req, res) => {
+  try {
+    const { language } = req.body;
+    if (!['en', 'fr'].includes(language)) {
+      return res.status(400).json({ message: 'Unsupported language. Use "en" or "fr".' });
+    }
+
+    await pool.query('UPDATE users SET preferred_language = ? WHERE id = ?', [language, req.user.id]);
+    res.json({ language });
+  } catch (error) {
+    req.log.error({ err: error }, 'Update language error');
+    res.status(500).json({ message: 'Server error while saving language preference.' });
   }
 };
 
@@ -287,4 +317,11 @@ const updateProfile = async (req, res) => {
   }
 };
 
-module.exports = { login, getCurrentUser, changePassword, resetPassword, updateProfile };
+module.exports = {
+  login,
+  updateLanguage,
+  getCurrentUser,
+  changePassword,
+  resetPassword,
+  updateProfile,
+};

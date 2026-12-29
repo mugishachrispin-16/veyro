@@ -6,6 +6,8 @@ import {
   HiOutlineExclamationCircle, HiOutlineCheck, HiOutlineInformationCircle,
   HiOutlineExclamation, HiOutlineClock, HiOutlineTrash
 } from 'react-icons/hi';
+import { useI18n } from '../i18n/I18nContext';
+import { formatDate } from '../utils/format';
 
 /**
  * Route map — maps notification module to frontend route
@@ -45,9 +47,9 @@ const NOTIF_STYLES = {
   },
   info: {
     icon: HiOutlineInformationCircle,
-    bg: 'rgba(139, 158, 255, 0.12)',
+    bg: '#EAF2FF',
     color: 'var(--primary)',
-    border: 'rgba(139, 158, 255, 0.2)',
+    border: '#E6F0FF',
   },
   danger: {
     icon: HiOutlineExclamationCircle,
@@ -57,7 +59,7 @@ const NOTIF_STYLES = {
   },
 };
 
-function getTimeAgo(dateString) {
+function getTimeAgo(dateString, t) {
   const now = new Date();
   const date = new Date(dateString);
   const diffMs = now - date;
@@ -65,11 +67,11 @@ function getTimeAgo(dateString) {
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
 
-  if (diffMins < 1) return 'Just now';
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return date.toLocaleDateString();
+  if (diffMins < 1) return t('Just now');
+  if (diffMins < 60) return t('{{count}}m ago', { count: diffMins });
+  if (diffHours < 24) return t('{{count}}h ago', { count: diffHours });
+  if (diffDays < 7) return t('{{count}}d ago', { count: diffDays });
+  return formatDate(date);
 }
 
 /**
@@ -92,6 +94,7 @@ const NotificationBell = memo(function NotificationBell() {
     fetchNotifications,
   } = useNotifications();
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
   const bellRef = useRef(null);
@@ -177,10 +180,10 @@ const NotificationBell = memo(function NotificationBell() {
         }`}
         style={{
           color: unreadCount > 0 ? 'var(--primary)' : 'var(--text-muted)',
-          backgroundColor: unreadCount > 0 ? 'rgba(139, 158, 255, 0.1)' : 'transparent',
+          backgroundColor: unreadCount > 0 ? '#EAF2FF' : 'transparent',
         }}
-        title="Notifications"
-        aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+        title={t('Notifications')}
+        aria-label={`${t('Notifications')}${unreadCount > 0 ? ` (${t('{{count}} unread', { count: unreadCount })})` : ''}`}
       >
         <HiOutlineBell
           className={`w-5 h-5 transition-transform duration-300 ${
@@ -207,7 +210,7 @@ const NotificationBell = memo(function NotificationBell() {
           style={{
             backgroundColor: 'var(--card-bg)',
             border: '1px solid var(--border-color)',
-            boxShadow: '0 10px 40px rgba(0,0,0,0.15), 0 2px 10px rgba(0,0,0,0.08)',
+            boxShadow: '0 8px 24px rgba(15,23,42,0.12)',
           }}
         >
           {/* Header */}
@@ -220,14 +223,14 @@ const NotificationBell = memo(function NotificationBell() {
                 className="text-sm font-bold"
                 style={{ color: 'var(--text-primary)' }}
               >
-                Notifications
+                {t('Notifications')}
               </h3>
               {unreadCount > 0 && (
                 <p
                   className="text-xs mt-0.5"
                   style={{ color: 'var(--text-muted)' }}
                 >
-                  {unreadCount} unread
+                  {t('{{count}} unread', { count: unreadCount })}
                 </p>
               )}
             </div>
@@ -238,7 +241,7 @@ const NotificationBell = memo(function NotificationBell() {
                   className="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 hover:bg-gray-100 dark:hover:bg-gray-800"
                   style={{ color: 'var(--primary)' }}
                 >
-                  Mark all read
+                  {t('Mark all read')}
                 </button>
               )}
               <button
@@ -259,7 +262,7 @@ const NotificationBell = memo(function NotificationBell() {
                 style={{ color: 'var(--text-muted)' }}
               >
                 <HiOutlineBell className="w-8 h-8 mb-2 opacity-50" />
-                <p className="text-xs font-medium">No notifications yet</p>
+                <p className="text-xs font-medium">{t('No notifications yet')}</p>
               </div>
             ) : (
               recentNotifs.map((n) => {
@@ -275,11 +278,11 @@ const NotificationBell = memo(function NotificationBell() {
                     style={{
                       borderColor: 'var(--border-color)',
                       backgroundColor: !n.is_read
-                        ? 'rgba(139, 158, 255, 0.03)'
+                        ? 'rgba(40, 123, 255, 0.05)'
                         : 'transparent',
                       borderLeft: !n.is_read
-                        ? '3px solid var(--primary)'
-                        : '3px solid transparent',
+                        ? '2px solid var(--primary)'
+                        : '2px solid transparent',
                     }}
                   >
                     <div className="flex items-start gap-3">
@@ -337,7 +340,7 @@ const NotificationBell = memo(function NotificationBell() {
                             style={{ color: 'var(--text-disabled)' }}
                           >
                             <HiOutlineClock className="w-3 h-3" />
-                            {getTimeAgo(n.created_at)}
+                            {getTimeAgo(n.created_at, t)}
                           </span>
                           {/* Route indicator */}
                           {route !== '/notifications' && (
@@ -346,7 +349,7 @@ const NotificationBell = memo(function NotificationBell() {
                               style={{ color: 'var(--primary)' }}
                             >
                               <HiOutlineChevronRight className="w-2.5 h-2.5" />
-                              Navigate
+                              {t('Navigate')}
                             </span>
                           )}
                         </div>
@@ -357,7 +360,7 @@ const NotificationBell = memo(function NotificationBell() {
                         onClick={(e) => handleDelete(e, n.id)}
                         className="shrink-0 p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-150 hover:bg-red-50 dark:hover:bg-red-900/20"
                         style={{ color: 'var(--text-disabled)' }}
-                        title="Clear notification"
+                        title={t('Clear notification')}
                         onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--accent-red)'; }}
                         onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-disabled)'; }}
                       >
@@ -380,7 +383,7 @@ const NotificationBell = memo(function NotificationBell() {
               color: 'var(--primary)',
             }}
           >
-            View all notifications
+            {t('View all notifications')}
             <HiOutlineChevronRight className="w-3 h-3" />
           </Link>
         </div>

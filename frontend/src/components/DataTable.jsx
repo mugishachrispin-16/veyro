@@ -4,6 +4,7 @@ import {
   HiOutlineChevronLeft, HiOutlineChevronRight, HiOutlineDotsVertical,
   HiOutlineDownload, HiOutlineFilter, HiOutlineSelector, HiOutlineViewList
 } from 'react-icons/hi';
+import { useI18n } from '../i18n/I18nContext';
 
 /**
  * Reusable DataTable component — mobile responsive with card view on small screens
@@ -45,13 +46,14 @@ export default function DataTable({
   onSearch,
   searchValue = '',
   filters = [],
-  emptyMessage = 'No data found',
+  emptyMessage,
   onExport,
   exportLabel = 'Export',
   onRowClick,
   rowKey = 'id',
   compact = false,
 }) {
+  const { t } = useI18n();
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
   const [showFilters, setShowFilters] = useState(false);
@@ -137,10 +139,10 @@ export default function DataTable({
           <button
             onClick={() => setMobileView((v) => (v === 'table' ? 'cards' : 'table'))}
             className="btn-secondary flex items-center gap-2 text-sm lg:hidden"
-            title={mobileView === 'table' ? 'Switch to card view' : 'Switch to table view'}
+            title={mobileView === 'table' ? t('Switch to card view') : t('Switch to table view')}
           >
             {mobileView === 'table' ? <HiOutlineViewList className="w-4 h-4" /> : <HiOutlineSelector className="w-4 h-4" />}
-            {mobileView === 'table' ? 'Cards' : 'Table'}
+            {mobileView === 'table' ? t('Cards') : t('Table')}
           </button>
 
           {onSearch && (
@@ -148,7 +150,7 @@ export default function DataTable({
               <HiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
               <input
                 className="form-input pl-10"
-                placeholder={searchPlaceholder}
+                placeholder={t(searchPlaceholder)}
                 value={searchValue}
                 onChange={(e) => onSearch(e.target.value)}
               />
@@ -159,21 +161,21 @@ export default function DataTable({
               <button
                 onClick={() => setShowFilters(!showFilters)}
                 className="btn-secondary flex items-center gap-2 text-sm"
-                style={showFilters ? { backgroundColor: 'rgba(139, 158, 255, 0.1)', color: 'var(--primary)', borderColor: 'rgba(139, 158, 255, 0.3)' } : {}}
+                style={showFilters ? { backgroundColor: 'rgba(40, 123, 255, 0.1)', color: 'var(--primary)', borderColor: 'rgba(40, 123, 255, 0.3)' } : {}}
               >
-                <HiOutlineFilter className="w-4 h-4" /> Filters
+                <HiOutlineFilter className="w-4 h-4" /> {t('Filters')}
               </button>
               {showFilters && filters.map((f) => (
                 <select key={f.key} className="form-input w-auto" value={f.value} onChange={(e) => f.onChange(e.target.value)}>
-                  <option value="">{f.label}</option>
-                  {f.options.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                  <option value="">{t(f.label)}</option>
+                  {f.options.map((opt) => <option key={opt.value} value={opt.value}>{t(opt.label)}</option>)}
                 </select>
               ))}
             </>
           )}
           {onExport && (
             <button onClick={onExport} className="btn-secondary flex items-center gap-2 text-sm">
-              <HiOutlineDownload className="w-4 h-4" /> {exportLabel}
+              <HiOutlineDownload className="w-4 h-4" /> {t(exportLabel)}
             </button>
           )}
         </div>
@@ -181,8 +183,8 @@ export default function DataTable({
 
       {/* Bulk Actions Bar */}
       {selectable && selectedIds.length > 0 && bulkActions.length > 0 && (
-        <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg" style={{ backgroundColor: 'rgba(139, 158, 255, 0.08)', border: '1px solid rgba(139, 158, 255, 0.2)' }}>
-          <span className="text-sm font-medium" style={{ color: 'var(--primary)' }}>{selectedIds.length} selected</span>
+        <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg" style={{ backgroundColor: 'rgba(40, 123, 255, 0.08)', border: '1px solid rgba(40, 123, 255, 0.2)' }}>
+          <span className="text-sm font-medium" style={{ color: 'var(--primary)' }}>{t('{{count}} selected', { count: selectedIds.length })}</span>
           <div className="flex gap-2 ml-auto">
             {bulkActions.map((action) => {
               const Icon = action.icon;
@@ -190,7 +192,7 @@ export default function DataTable({
               const colorStyles = {
                 red: { bg: 'rgba(239, 68, 68, 0.1)', text: 'var(--accent-red)', hover: 'rgba(239, 68, 68, 0.2)' },
                 green: { bg: 'rgba(34, 197, 94, 0.1)', text: 'var(--accent-green)', hover: 'rgba(34, 197, 94, 0.2)' },
-                blue: { bg: 'rgba(139, 158, 255, 0.1)', text: 'var(--primary)', hover: 'rgba(139, 158, 255, 0.2)' },
+                blue: { bg: 'rgba(40, 123, 255, 0.1)', text: 'var(--primary)', hover: 'rgba(40, 123, 255, 0.2)' },
               };
               const cs = colorStyles[color] || colorStyles.blue;
               return (
@@ -200,11 +202,11 @@ export default function DataTable({
                   onMouseEnter={(e) => e.currentTarget.style.backgroundColor = cs.hover}
                   onMouseLeave={(e) => e.currentTarget.style.backgroundColor = cs.bg}
                 >
-                  {Icon && <Icon className="w-4 h-4" />} {action.label}
+                  {Icon && <Icon className="w-4 h-4" />} {t(action.label)}
                 </button>
               );
             })}
-            <button onClick={() => onSelectionChange?.([])} className="text-sm ml-2" style={{ color: 'var(--text-muted)' }}>Clear</button>
+            <button onClick={() => onSelectionChange?.([])} className="text-sm ml-2" style={{ color: 'var(--text-muted)' }}>{t('Clear')}</button>
           </div>
         </div>
       )}          {/* ── DESKTOP TABLE VIEW ── */}
@@ -264,7 +266,7 @@ export default function DataTable({
                   <td colSpan={columns.length + (selectable ? 1 : 0)} className="text-center py-12">
                     <div className="empty-state">
                       <HiOutlineViewList className="w-10 h-10" style={{ color: 'var(--text-disabled)' }} />
-                      <p className="empty-state-text">{emptyMessage}</p>
+                      <p className="empty-state-text">{t(emptyMessage || 'No data available')}</p>
                     </div>
                   </td>
                 </tr>
@@ -276,7 +278,7 @@ export default function DataTable({
         {/* Pagination */}
         {pages > 1 && onPageChange && (
           <div className="flex items-center justify-between px-4 py-3 border-t" style={{ borderColor: 'var(--border-color)' }}>
-            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Page {page} of {pages}</p>
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{t('Page')} {page} {t('of')} {pages}</p>
             <div className="flex items-center gap-1.5">
               <button onClick={() => onPageChange(page - 1)} disabled={page <= 1}
                 className="p-2 rounded-lg border disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-150"
@@ -381,21 +383,21 @@ export default function DataTable({
         {!sortedData.length && (
           <div className="flex flex-col items-center gap-2 py-12" style={{ color: 'var(--text-muted)' }}>
             <HiOutlineDotsVertical className="w-8 h-8" style={{ color: 'var(--text-disabled)' }} />
-            <p className="text-sm">{emptyMessage}</p>
+            <p className="text-sm">{t(emptyMessage || 'No data available')}</p>
           </div>
         )}
 
         {/* Mobile pagination */}
         {pages > 1 && onPageChange && (
           <div className="flex items-center justify-between px-2 py-2">
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Page {page} of {pages}</p>
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('Page')} {page} {t('of')} {pages}</p>
             <div className="flex gap-2">
               <button onClick={() => onPageChange(page - 1)} disabled={page <= 1}
                 className="px-3 py-1.5 rounded-lg border text-sm disabled:opacity-50"
-                style={{ borderColor: 'var(--border-color)', color: 'var(--text-secondary)' }}>Prev</button>
+                style={{ borderColor: 'var(--border-color)', color: 'var(--text-secondary)' }}>{t('Previous')}</button>
               <button onClick={() => onPageChange(page + 1)} disabled={page >= pages}
                 className="px-3 py-1.5 rounded-lg border text-sm disabled:opacity-50"
-                style={{ borderColor: 'var(--border-color)', color: 'var(--text-secondary)' }}>Next</button>
+                style={{ borderColor: 'var(--border-color)', color: 'var(--text-secondary)' }}>{t('Next')}</button>
             </div>
           </div>
         )}

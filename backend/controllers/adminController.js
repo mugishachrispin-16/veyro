@@ -54,7 +54,7 @@ async function createBackupSnapshot(userId, userName, userEmail) {
       const filename = `preset_backup_${ts.getFullYear()}_${String(ts.getMonth()+1).padStart(2,'0')}_${String(ts.getDate()).padStart(2,'0')}_${String(ts.getHours()).padStart(2,'0')}${String(ts.getMinutes()).padStart(2,'0')}${String(ts.getSeconds()).padStart(2,'0')}.sql`;
 
       let sql = [
-        `-- Mizero Inventory Hub \u2014 Pre-Reset Backup`,
+        `-- Mizero TSS Inventory Hub \u2014 Pre-Reset Backup`,
         `-- Triggered by: ${userName} (${userEmail})`,
         `-- Generated: ${ts.toLocaleString()}`,
         `-- Database: ${dbName}`,

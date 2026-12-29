@@ -20,13 +20,15 @@ import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
+import { useI18n } from '../i18n/I18nContext';
+import { translateNow } from '../i18n';
 
 // ── PDF helpers ──────────────────────────────────
 function addHeader(doc, title, generatedBy, generatedAt) {
   const pw = doc.internal.pageSize.getWidth();
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
-  doc.text('MIZERO INVENTORY HUB', pw / 2, 20, { align: 'center' });
+  doc.text('VEYRO INVENTORY HUB', pw / 2, 20, { align: 'center' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(14);
   doc.text(title, pw / 2, 28, { align: 'center' });
@@ -50,19 +52,19 @@ function addFooter(doc, pw, dateStr) {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
       doc.setTextColor(60);
-      doc.text('Checked By: ________________________', 14, pageH - 28);
-      doc.text('Approved By: ______________________', 14, pageH - 18);
+      doc.text(translateNow('Checked By: ________________________'), 14, pageH - 28);
+      doc.text(translateNow('Approved By: ______________________'), 14, pageH - 18);
       doc.setFontSize(8);
       doc.setTextColor(120);
-      doc.text('(Signature)', 14, pageH - 23);
-      doc.text('(Signature)', 14, pageH - 13);
+      doc.text(translateNow('(Signature)'), 14, pageH - 23);
+      doc.text(translateNow('(Signature)'), 14, pageH - 13);
     }
 
     // Page number
     doc.setFontSize(7);
     doc.setTextColor(150);
     doc.text(
-      `Page ${i} of ${pageCount} — Mizero Inventory Hub — ${dateStr}`,
+      `Page ${i} of ${pageCount} — VEYRO Inventory Hub — ${dateStr}`,
       pw / 2,
       pageH - 8,
       { align: 'center' }
@@ -115,7 +117,7 @@ const REPORTS = [
     filename: 'department-inventory-intelligence-report.pdf',
     generatePdf: async (doc, data) => {
       const { generatedBy, generatedAt, summary, departmentSummaries, lowStockItems, valuation, budgetUtilization } = data;
-      const { pw, dateStr } = addHeader(doc, 'DEPARTMENT INVENTORY INTELLIGENCE REPORT', generatedBy, generatedAt);
+      const { pw, dateStr } = addHeader(doc, translateNow('DEPARTMENT INVENTORY INTELLIGENCE REPORT'), generatedBy, generatedAt);
       let yPos = 60;
 
       // ── SECTION 1: Global Summary ──
@@ -134,7 +136,7 @@ const REPORTS = [
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(12);
         doc.setTextColor(0);
-        doc.text('2. DEPARTMENT SUMMARIES', 14, yPos);
+        doc.text(translateNow('2. DEPARTMENT SUMMARIES'), 14, yPos);
 
         autoTable(doc, {
           startY: yPos + 6,
@@ -168,7 +170,7 @@ const REPORTS = [
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(12);
         doc.setTextColor(0);
-        doc.text('3. DEPARTMENT INVENTORY', 14, yPos);
+        doc.text(translateNow('3. DEPARTMENT INVENTORY'), 14, yPos);
         yPos += 8;
 
         for (const [deptName, items] of Object.entries(data.departmentItems)) {
@@ -224,14 +226,14 @@ const REPORTS = [
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
       doc.setTextColor(0);
-      doc.text('4. LOW STOCK ANALYSIS', 14, yPos);
+      doc.text(translateNow('4. LOW STOCK ANALYSIS'), 14, yPos);
       yPos += 8;
 
       if (!lowStockItems || lowStockItems.length === 0) {
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(10);
         doc.setTextColor(100);
-        doc.text('No low stock items found.', 14, yPos);
+        doc.text(translateNow('No low stock items found.'), 14, yPos);
         yPos += 12;
       } else {
         autoTable(doc, {
@@ -270,7 +272,7 @@ const REPORTS = [
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
       doc.setTextColor(0);
-      doc.text('5. INVENTORY VALUATION', 14, yPos);
+      doc.text(translateNow('5. INVENTORY VALUATION'), 14, yPos);
 
       if (valuation && valuation.length > 0) {
         autoTable(doc, {
@@ -304,7 +306,7 @@ const REPORTS = [
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
       doc.setTextColor(0);
-      doc.text('6. BUDGET UTILIZATION', 14, yPos);
+      doc.text(translateNow('6. BUDGET UTILIZATION'), 14, yPos);
 
       if (budgetUtilization && budgetUtilization.length > 0) {
         autoTable(doc, {
@@ -344,7 +346,7 @@ const REPORTS = [
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(10);
         doc.setTextColor(100);
-        doc.text('No budget data available.', 14, yPos + 10);
+        doc.text(translateNow('No budget data available.'), 14, yPos + 10);
       }
 
       addFooter(doc, pw, dateStr);
@@ -362,7 +364,7 @@ const REPORTS = [
     filename: 'low-stock-items-report.pdf',
     generatePdf: async (doc, data) => {
       const { generatedBy, generatedAt, summary, lowStockItems } = data;
-      const { pw, dateStr } = addHeader(doc, 'LOW STOCK ITEMS REPORT', generatedBy, generatedAt);
+      const { pw, dateStr } = addHeader(doc, translateNow('LOW STOCK ITEMS REPORT'), generatedBy, generatedAt);
 
       addSummaryTable(doc, 'SUMMARY', [
         ['Low Stock Items', `${summary.lowStock}`],
@@ -373,13 +375,13 @@ const REPORTS = [
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
       doc.setTextColor(0);
-      doc.text('ITEMS BELOW MINIMUM STOCK', 14, tableY);
+      doc.text(translateNow('ITEMS BELOW MINIMUM STOCK'), 14, tableY);
 
       if (!lowStockItems || lowStockItems.length === 0) {
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(10);
         doc.setTextColor(100);
-        doc.text('No low stock items found.', 14, tableY + 10);
+        doc.text(translateNow('No low stock items found.'), 14, tableY + 10);
       } else {
         autoTable(doc, {
           startY: tableY + 6,
@@ -419,7 +421,7 @@ const REPORTS = [
     filename: 'stock-in-report.pdf',
     generatePdf: async (doc, data) => {
       const { generatedBy, generatedAt, summary, records } = data;
-      const { pw, dateStr } = addHeader(doc, 'STOCK IN REPORT', generatedBy, generatedAt);
+      const { pw, dateStr } = addHeader(doc, translateNow('STOCK IN REPORT'), generatedBy, generatedAt);
 
       addSummaryTable(doc, 'SUMMARY', [
         ['Total Transactions', `${summary.totalTransactions}`],
@@ -465,7 +467,7 @@ const REPORTS = [
     filename: 'stock-out-report.pdf',
     generatePdf: async (doc, data) => {
       const { generatedBy, generatedAt, summary, records } = data;
-      const { pw, dateStr } = addHeader(doc, 'STOCK OUT REPORT', generatedBy, generatedAt);
+      const { pw, dateStr } = addHeader(doc, translateNow('STOCK OUT REPORT'), generatedBy, generatedAt);
 
       addSummaryTable(doc, 'SUMMARY', [
         ['Total Transactions', `${summary.totalTransactions}`],
@@ -510,7 +512,7 @@ const REPORTS = [
     filename: 'adjustments-report.pdf',
     generatePdf: async (doc, data) => {
       const { generatedBy, generatedAt, summary, records } = data;
-      const { pw, dateStr } = addHeader(doc, 'ADJUSTMENTS REPORT', generatedBy, generatedAt);
+      const { pw, dateStr } = addHeader(doc, translateNow('ADJUSTMENTS REPORT'), generatedBy, generatedAt);
 
       addSummaryTable(doc, 'SUMMARY', [
         ['Total Adjustments', `${summary.totalAdjustments}`],
@@ -562,7 +564,7 @@ const REPORTS = [
     filename: 'borrowings-report.pdf',
     generatePdf: async (doc, data) => {
       const { generatedBy, generatedAt, summary, records } = data;
-      const { pw, dateStr } = addHeader(doc, 'BORROWINGS REPORT', generatedBy, generatedAt);
+      const { pw, dateStr } = addHeader(doc, translateNow('BORROWINGS REPORT'), generatedBy, generatedAt);
 
       addSummaryTable(doc, 'SUMMARY', [
         ['Total Borrowings', `${summary.totalBorrowings}`],
@@ -618,7 +620,7 @@ const REPORTS = [
     filename: 'returns-report.pdf',
     generatePdf: async (doc, data) => {
       const { generatedBy, generatedAt, summary, records } = data;
-      const { pw, dateStr } = addHeader(doc, 'RETURNS REPORT', generatedBy, generatedAt);
+      const { pw, dateStr } = addHeader(doc, translateNow('RETURNS REPORT'), generatedBy, generatedAt);
 
       addSummaryTable(doc, 'SUMMARY', [
         ['Total Returns', `${summary.totalReturns}`],
@@ -662,15 +664,17 @@ const REPORTS = [
     filename: 'requests-report.pdf',
     generatePdf: async (doc, data) => {
       const { generatedBy, generatedAt, summary, records } = data;
-      const { pw, dateStr } = addHeader(doc, 'REQUESTS REPORT', generatedBy, generatedAt);
+      const { pw, dateStr } = addHeader(doc, translateNow('REQUESTS REPORT'), generatedBy, generatedAt);
 
       addSummaryTable(doc, 'SUMMARY', [
         ['Total Requests', `${summary.totalRequests}`],
         ['Total Quantity', `${summary.totalQuantity}`],
         ['Pending', `${summary.pending}`],
         ['Approved', `${summary.approved}`],
+        ['Partially Allocated', `${summary.partially_allocated || 0}`],
         ['Allocated', `${summary.allocated}`],
         ['Rejected', `${summary.rejected}`],
+        ['Cancelled', `${summary.cancelled || 0}`],
       ], 60);
 
       const tableY = doc.lastAutoTable.finalY + 12;
@@ -719,7 +723,7 @@ const REPORTS = [
     filename: 'leftovers-report.pdf',
     generatePdf: async (doc, data) => {
       const { generatedBy, generatedAt, summary, records } = data;
-      const { pw, dateStr } = addHeader(doc, 'LEFTOVERS REPORT', generatedBy, generatedAt);
+      const { pw, dateStr } = addHeader(doc, translateNow('LEFTOVERS REPORT'), generatedBy, generatedAt);
 
       addSummaryTable(doc, 'SUMMARY', [
         ['Total Returns', `${summary.totalReturns}`],
@@ -763,7 +767,7 @@ const REPORTS = [
     filename: 'damage-loss-liabilities-report.pdf',
     generatePdf: async (doc, data) => {
       const { generatedBy, generatedAt, summary, records } = data;
-      const { pw, dateStr } = addHeader(doc, 'DAMAGE & LOSS LIABILITIES REPORT', generatedBy, generatedAt);
+      const { pw, dateStr } = addHeader(doc, translateNow('DAMAGE & LOSS LIABILITIES REPORT'), generatedBy, generatedAt);
 
       addSummaryTable(doc, 'SUMMARY', [
         ['Total Liabilities', `${summary.totalLiabilities}`],
@@ -827,7 +831,7 @@ const REPORTS = [
     filename: 'damage-liability-report.pdf',
     generatePdf: async (doc, data) => {
       const { generatedBy, generatedAt, summary, records } = data;
-      const { pw, dateStr } = addHeader(doc, 'DAMAGE LIABILITY REPORT', generatedBy, generatedAt);
+      const { pw, dateStr } = addHeader(doc, translateNow('DAMAGE LIABILITY REPORT'), generatedBy, generatedAt);
 
       addSummaryTable(doc, 'SUMMARY', [
         ['Total Damage Cases', `${summary.totalCases}`],
@@ -873,7 +877,7 @@ const REPORTS = [
     filename: 'loss-liability-report.pdf',
     generatePdf: async (doc, data) => {
       const { generatedBy, generatedAt, summary, records } = data;
-      const { pw, dateStr } = addHeader(doc, 'LOSS LIABILITY REPORT', generatedBy, generatedAt);
+      const { pw, dateStr } = addHeader(doc, translateNow('LOSS LIABILITY REPORT'), generatedBy, generatedAt);
 
       addSummaryTable(doc, 'SUMMARY', [
         ['Total Loss Cases', `${summary.totalCases}`],
@@ -918,7 +922,7 @@ const REPORTS = [
     filename: 'outstanding-liabilities-report.pdf',
     generatePdf: async (doc, data) => {
       const { generatedBy, generatedAt, summary, records } = data;
-      const { pw, dateStr } = addHeader(doc, 'OUTSTANDING LIABILITIES REPORT', generatedBy, generatedAt);
+      const { pw, dateStr } = addHeader(doc, translateNow('OUTSTANDING LIABILITIES REPORT'), generatedBy, generatedAt);
 
       addSummaryTable(doc, 'SUMMARY', [
         ['Total Cases', `${summary.totalCases}`],
@@ -964,7 +968,7 @@ const REPORTS = [
     filename: 'paid-liabilities-report.pdf',
     generatePdf: async (doc, data) => {
       const { generatedBy, generatedAt, summary, records } = data;
-      const { pw, dateStr } = addHeader(doc, 'PAID LIABILITIES REPORT', generatedBy, generatedAt);
+      const { pw, dateStr } = addHeader(doc, translateNow('PAID LIABILITIES REPORT'), generatedBy, generatedAt);
 
       addSummaryTable(doc, 'SUMMARY', [
         ['Total Cases', `${summary.totalCases}`],
@@ -1008,7 +1012,7 @@ const REPORTS = [
     filename: 'budget-report.pdf',
     generatePdf: async (doc, data) => {
       const { generatedBy, generatedAt, summary, records } = data;
-      const { pw, dateStr } = addHeader(doc, 'BUDGET REPORT', generatedBy, generatedAt);
+      const { pw, dateStr } = addHeader(doc, translateNow('BUDGET REPORT'), generatedBy, generatedAt);
 
       addSummaryTable(doc, 'SUMMARY', [
         ['Total Budget', `${Number(summary.totalBudget).toLocaleString(undefined, { minimumFractionDigits: 2 })}`],
@@ -1059,6 +1063,7 @@ const COLOR_STYLES = {
 
 // ── Report Card Component ──
 function ReportCard({ report, downloading, onDownload }) {
+  const { t } = useI18n();
   const styles = COLOR_STYLES[report.color] || COLOR_STYLES.blue;
   const Icon = report.icon;
 
@@ -1068,8 +1073,8 @@ function ReportCard({ report, downloading, onDownload }) {
         <div className={`p-3 ${styles.bg} rounded-lg flex-shrink-0`}>
           <Icon className={`w-8 h-8 ${styles.text}`} />
         </div>
-        <div className="flex-1 min-w-0">           <h3 className="text-lg font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{report.title}</h3>
-          <p className="text-sm text-gray-500 mt-1">{report.description}</p>
+        <div className="flex-1 min-w-0">           <h3 className="text-lg font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{t(report.title)}</h3>
+          <p className="text-sm text-gray-500 mt-1">{t(report.description)}</p>
           <button
             onClick={() => onDownload(report)}
             disabled={downloading}
@@ -1081,12 +1086,12 @@ function ReportCard({ report, downloading, onDownload }) {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
-                Downloading...
+                {t('Downloading...')}
               </>
             ) : (
               <>
                 <HiOutlineDownload className="w-4 h-4" />
-                Download PDF
+                {t('Download PDF')}
               </>
             )}
           </button>
@@ -1109,7 +1114,7 @@ async function generateDepartmentPdf(doc, data) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.setTextColor(0);
-  doc.text('1. DEPARTMENT SUMMARY', 14, yPos);
+  doc.text(translateNow('1. DEPARTMENT SUMMARY'), 14, yPos);
 
   autoTable(doc, {
     startY: yPos + 6,
@@ -1135,14 +1140,14 @@ async function generateDepartmentPdf(doc, data) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.setTextColor(0);
-  doc.text('2. INVENTORY ITEMS', 14, yPos);
+  doc.text(translateNow('2. INVENTORY ITEMS'), 14, yPos);
   yPos += 8;
 
   if (!items || items.length === 0) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
     doc.setTextColor(100);
-    doc.text('No items found in this department.', 14, yPos);
+    doc.text(translateNow('No items found in this department.'), 14, yPos);
     yPos += 12;
   } else {
     const itemRows = items.slice(0, 50).map(item => [
@@ -1188,14 +1193,14 @@ async function generateDepartmentPdf(doc, data) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.setTextColor(0);
-  doc.text('3. LOW STOCK ANALYSIS', 14, yPos);
+  doc.text(translateNow('3. LOW STOCK ANALYSIS'), 14, yPos);
 
   if (!lowStockItems || lowStockItems.length === 0) {
     yPos += 10;
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
     doc.setTextColor(100);
-    doc.text('No low stock items found.', 14, yPos);
+    doc.text(translateNow('No low stock items found.'), 14, yPos);
     yPos += 12;
   } else {
     autoTable(doc, {
@@ -1232,7 +1237,7 @@ async function generateDepartmentPdf(doc, data) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.setTextColor(0);
-  doc.text('4. ITEM TYPE BREAKDOWN', 14, yPos);
+  doc.text(translateNow('4. ITEM TYPE BREAKDOWN'), 14, yPos);
 
   if (typeBreakdown && typeBreakdown.length > 0) {
     autoTable(doc, {
@@ -1256,7 +1261,7 @@ async function generateDepartmentPdf(doc, data) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
     doc.setTextColor(100);
-    doc.text('No type breakdown data available.', 14, yPos + 10);
+    doc.text(translateNow('No type breakdown data available.'), 14, yPos + 10);
     yPos += 18;
   }
 
@@ -1265,7 +1270,7 @@ async function generateDepartmentPdf(doc, data) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.setTextColor(0);
-  doc.text('5. STOCK MOVEMENT SUMMARY', 14, yPos);
+  doc.text(translateNow('5. STOCK MOVEMENT SUMMARY'), 14, yPos);
 
   autoTable(doc, {
     startY: yPos + 6,
@@ -1290,7 +1295,7 @@ async function generateDepartmentPdf(doc, data) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.setTextColor(0);
-  doc.text('6. BUDGET UTILIZATION', 14, yPos);
+  doc.text(translateNow('6. BUDGET UTILIZATION'), 14, yPos);
 
   if (budget && budget.total_budget > 0) {
     const remaining = Math.max(0, Number(budget.total_budget) - Number(budget.amount_used));
@@ -1326,7 +1331,7 @@ async function generateDepartmentPdf(doc, data) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
     doc.setTextColor(100);
-    doc.text('No budget data available for this department.', 14, yPos + 10);
+    doc.text(translateNow('No budget data available for this department.'), 14, yPos + 10);
     yPos += 18;
   }
 
@@ -1335,7 +1340,7 @@ async function generateDepartmentPdf(doc, data) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.setTextColor(0);
-  doc.text('7. RECENT TRANSACTIONS', 14, yPos);
+  doc.text(translateNow('7. RECENT TRANSACTIONS'), 14, yPos);
 
   if (recentTransactions && recentTransactions.length > 0) {
     autoTable(doc, {
@@ -1369,7 +1374,7 @@ async function generateDepartmentPdf(doc, data) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
     doc.setTextColor(100);
-    doc.text('No recent transactions for this department.', 14, yPos + 10);
+    doc.text(translateNow('No recent transactions for this department.'), 14, yPos + 10);
   }
 
   addFooter(doc, pw, dateStr);
@@ -1377,6 +1382,7 @@ async function generateDepartmentPdf(doc, data) {
 
 // ── Department Report Card Component ──
 function DepartmentReportCard({ department, downloading, onDownload }) {
+  const { t } = useI18n();
   const styles = departmentColorStyles;
 
   return (
@@ -1387,7 +1393,7 @@ function DepartmentReportCard({ department, downloading, onDownload }) {
         </div>
         <div className="flex-1 min-w-0">
           <h3 className="text-lg font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{department.name}</h3>
-          <p className="text-sm text-gray-500 mt-1">Inventory analytics and valuation for {department.name}.</p>
+          <p className="text-sm text-gray-500 mt-1">{t('Inventory analytics and valuation for')} {department.name}.</p>
           <button
             onClick={() => onDownload(department)}
             disabled={downloading}
@@ -1399,12 +1405,12 @@ function DepartmentReportCard({ department, downloading, onDownload }) {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
-                Downloading...
+                {t('Downloading...')}
               </>
             ) : (
               <>
                 <HiOutlineDownload className="w-4 h-4" />
-                Download PDF
+                {t('Download PDF')}
               </>
             )}
           </button>
@@ -1416,6 +1422,7 @@ function DepartmentReportCard({ department, downloading, onDownload }) {
 
 // ── Main Page ──
 export default function Reports() {
+  const { t } = useI18n();
   const { user } = useAuth();
   const [downloadingId, setDownloadingId] = useState(null);
   const [departments, setDepartments] = useState([]);
@@ -1445,9 +1452,9 @@ export default function Reports() {
       const doc = new jsPDF('landscape', 'mm', 'a4');
       await report.generatePdf(doc, data);
       doc.save(report.filename);
-      toast.success(`${report.title} downloaded successfully`);
+      toast.success(t('{{name}} downloaded successfully', { name: t(report.title) }));
     } catch (error) {
-      toast.error(error.response?.data?.message || `Failed to download ${report.title}`);
+      toast.error(error.response?.data?.message || t('Failed to download {{name}}', { name: t(report.title) }));
     } finally {
       setDownloadingId(null);
     }
@@ -1486,39 +1493,39 @@ export default function Reports() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>Reports</h1>
-          <p className="text-sm text-gray-500 mt-1">Download comprehensive PDF reports for all inventory operations.</p>
+          <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>{t('Reports')}</h1>
+          <p className="text-sm text-gray-500 mt-1">{t('Download comprehensive PDF reports for all inventory operations.')}</p>
         </div>
       </div>
 
       {/* ── Filter Panel ── */}
       <div className="card">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <HiOutlineFilter className="w-5 h-5" style={{ color: 'var(--primary)' }} />
-            <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Report Filters</span>
+            <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{t('Report Filters')}</span>
           </div>
           <button
             onClick={() => setShowFilters(!showFilters)}
             className="btn-secondary text-sm"
-            style={showFilters ? { backgroundColor: 'rgba(139, 158, 255, 0.1)', color: 'var(--primary)' } : {}}
+            style={showFilters ? { backgroundColor: 'rgba(40, 123, 255, 0.1)', color: 'var(--primary)' } : {}}
           >
-            {showFilters ? 'Hide Filters' : 'Show Filters'}
+            {showFilters ? t('Hide Filters') : t('Show Filters')}
           </button>
         </div>
 
         {showFilters && (
           <div className="flex flex-wrap gap-4 mt-4">
             <div>
-              <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>Department</label>
+              <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>{t('Department')}</label>
               <select
                 className="form-input w-auto min-w-[200px]"
                 value={filters.department_id}
                 onChange={(e) => setFilters({ ...filters, department_id: e.target.value })}
               >
-                <option value="">All Departments</option>
+                <option value="">{t('All Departments')}</option>
                 {departments.map((d) => (
                   <option key={d.id} value={d.id}>{d.name}</option>
                 ))}
@@ -1530,7 +1537,7 @@ export default function Reports() {
                   onClick={() => setFilters({ department_id: '', item_type: '', low_stock: '' })}
                   className="btn-secondary text-sm"
                 >
-                  Clear Filters
+                  {t('Clear Filters')}
                 </button>
               )}
             </div>
@@ -1542,7 +1549,7 @@ export default function Reports() {
       <div>
         <h2 className="text-lg font-bold mb-3 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
           <HiOutlineCube className="w-5 h-5" style={{ color: 'var(--primary)' }} />
-          Inventory Reports
+          {t('Inventory Reports')}
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {inventoryReports.map((report) => (
@@ -1560,7 +1567,7 @@ export default function Reports() {
       <div>
         <h2 className="text-lg font-bold mb-3 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
           <HiOutlineClipboardList className="w-5 h-5" style={{ color: 'var(--primary)' }} />
-          Transaction & Financial Reports
+          {t('Transaction & Financial Reports')}
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {otherReports.map((report) => (
@@ -1579,10 +1586,10 @@ export default function Reports() {
         <div>
           <h2 className="text-lg font-bold mb-3 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
             <HiOutlineCollection className="w-5 h-5" style={{ color: 'var(--primary)' }} />
-            Department Reports
+            {t('Department Reports')}
           </h2>
           <p className="text-sm text-gray-500 mb-4">
-            Generate department-specific inventory analytics and valuation reports with one click.
+            {t('Generate department-specific inventory analytics and valuation reports with one click.')}
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {visibleDepartments.map((dept) => (

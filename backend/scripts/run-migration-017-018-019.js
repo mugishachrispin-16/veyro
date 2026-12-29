@@ -63,14 +63,15 @@ async function runMigrations() {
 
       // Insert default Rwandan suppliers
       await pool.query(`
-        INSERT IGNORE INTO suppliers (name, contact_person, city, supplier_type, status) VALUES
-          ('Rwanda Revenue Authority (RRA) Supplies', 'Official Procurement', 'Kigali', 'vendor', 'active'),
-          ('Rwanda Biomedical Center (RBC)', 'Logistics Office', 'Kigali', 'donor', 'active'),
-          ('Akagera Business Group', 'Jean Baptiste', 'Kigali', 'vendor', 'active'),
-          ('BK TecHouse', 'Patrick Mugisha', 'Kigali', 'vendor', 'active'),
-          ('Rwanda Social Security Board (RSSB)', 'Procurement Dept', 'Kigali', 'vendor', 'active'),
-          ('MINEDEC Supply Chain', 'School Programs', 'Kigali', 'school_garden', 'active'),
-          ('Horizon Logistics', 'Alice Uwimana', 'Kigali', 'vendor', 'active')
+        INSERT IGNORE INTO suppliers
+          (name, contact_person, email, phone, address, city, supplier_type, tax_id, payment_terms, status) VALUES
+          ('Kigali Stationers Ltd', 'Josiane Umutoni', 'sales@kigalistationers.rw', '+250 788 301 442', 'KN 3 Rd, Nyarugenge', 'Kigali', 'vendor', '102345678', 'Net 30', 'active'),
+          ('Zam Zam Stationery', 'Hassan Mohamed', 'orders@zamzamstationery.rw', '+250 788 415 209', 'Nyabugogo Market, Nyarugenge', 'Kigali', 'vendor', '103456789', 'Cash on delivery', 'active'),
+          ('BK TecHouse Ltd', 'Patrick Mugisha', 'procurement@bktecHouse.rw', '+250 788 762 118', 'KG 7 Ave, Kacyiru', 'Kigali', 'vendor', '104567890', 'Net 30', 'active'),
+          ('Sulfo Rwanda Industries', 'Clementine Uwera', 'sales@sulforwanda.rw', '+250 788 220 431', 'KK 15 Rd, Kicukiro', 'Kigali', 'vendor', '105678901', 'Net 15', 'active'),
+          ('Akagera Business Group', 'Jean-Baptiste Habimana', 'info@akagerabusiness.rw', '+250 788 904 663', 'KN 5 Rd, Nyarugenge', 'Kigali', 'vendor', '106789012', 'Net 30', 'active'),
+          ('Rwanda Biomedical Center (RBC)', 'Logistics Office', 'logistics@rbc.gov.rw', '+250 788 500 112', 'KG 17 Ave, Kacyiru', 'Kigali', 'donor', NULL, 'Grant funded', 'active'),
+          ('MINEDUC School Supplies', 'Francois Nkurunziza', 'supplies@mineduc.gov.rw', '+250 788 630 087', 'Kacyiru, Gasabo', 'Kigali', 'school_garden', NULL, 'Government contract', 'active')
       `);
       console.log('  ✅ 7 default suppliers inserted');
     } else {

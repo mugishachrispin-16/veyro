@@ -53,6 +53,142 @@ async function main() {
     console.log('  ✅ Already removed — skipping');
   }
 
+  // ---------- Migration 022: Request allocation columns ----------
+  // Idempotent equivalent of database/migration-022-request-allocation.sql.
+  // That file uses plain ALTER TABLE statements and cannot be re-run, so the
+  // same columns are added here only when missing. Older databases provisioned
+  // from schema.sql never got these, which broke every request review with
+  // "Unknown column 'allocated_quantity'".
+  console.log('\n📦 Migration 022 — Request allocation columns...');
+  const [requestColumns] = await conn.query(
+    "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'requests'",
+    [DB]
+  );
+  const requestColumnNames = requestColumns.map(r => r.COLUMN_NAME);
+
+  if (!requestColumnNames.includes('allocated_quantity')) {
+    await conn.query(
+      "ALTER TABLE requests ADD COLUMN allocated_quantity INT NOT NULL DEFAULT 0 COMMENT 'Actual quantity allocated (may be less than requested for partial allocation).' AFTER quantity"
+    );
+    console.log('  ✅ requests.allocated_quantity');
+  } else {
+    console.log('  ⏭️  requests.allocated_quantity — already exists');
+  }
+
+  if (!requestColumnNames.includes('remaining_quantity')) {
+    await conn.query(
+      "ALTER TABLE requests ADD COLUMN remaining_quantity INT GENERATED ALWAYS AS (quantity - allocated_quantity) STORED COMMENT 'Quantity still pending allocation.' AFTER allocated_quantity"
+    );
+    console.log('  ✅ requests.remaining_quantity');
+  } else {
+    console.log('  ⏭️  requests.remaining_quantity — already exists');
+  }
+
+  // ---------- Migration 027: Request due dates, partial allocation, returns ----------
+  console.log('\n📦 Migration 027 — Request due dates and returns...');
+  const [reqCols027] = await conn.query(
+    "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'requests'",
+    [DB]
+  );
+  const reqColNames027 = reqCols027.map(r => r.COLUMN_NAME);
+
+  const addRequestColumn = async (name, sql) => {
+    if (reqColNames027.includes(name)) {
+      console.log(`  ⏭️  requests.${name} — already exists`);
+      return;
+    }
+    await conn.query(sql);
+    console.log(`  ✅ requests.${name}`);
+  };
+
+  await addRequestColumn(
+    'due_date',
+    "ALTER TABLE requests ADD COLUMN due_date DATE DEFAULT NULL COMMENT 'Expected return date for non-consumable (returnable) items.' AFTER remaining_quantity"
+  );
+  await addRequestColumn(
+    'allocated_at',
+    "ALTER TABLE requests ADD COLUMN allocated_at TIMESTAMP NULL DEFAULT NULL COMMENT 'When the first allocation was issued.' AFTER status"
+  );
+  await addRequestColumn(
+    'returned_at',
+    "ALTER TABLE requests ADD COLUMN returned_at TIMESTAMP NULL DEFAULT NULL COMMENT 'When all allocated returnable units had been returned.' AFTER allocated_at"
+  );
+
+  // Extend the status enum only when the new values are missing.
+  const [statusCol] = await conn.query(
+    "SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'requests' AND COLUMN_NAME = 'status'",
+    [DB]
+  );
+  const statusType = statusCol[0]?.COLUMN_TYPE || '';
+  if (!statusType.includes('partially_allocated') || !statusType.includes('cancelled')) {
+    await conn.query(
+      "ALTER TABLE requests MODIFY COLUMN status ENUM('pending','approved','partially_allocated','rejected','allocated','cancelled') NOT NULL DEFAULT 'pending'"
+    );
+    console.log('  ✅ requests.status enum extended');
+  } else {
+    console.log('  ⏭️  requests.status enum — already extended');
+  }
+
+  const [requestIndexes] = await conn.query(
+    "SELECT INDEX_NAME FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'requests' GROUP BY INDEX_NAME",
+    [DB]
+  );
+  const requestIndexNames = requestIndexes.map(r => r.INDEX_NAME);
+  if (!requestIndexNames.includes('idx_request_due_date')) {
+    await conn.query('ALTER TABLE requests ADD INDEX idx_request_due_date (due_date)');
+    console.log('  ✅ requests.idx_request_due_date');
+  }
+  if (!requestIndexNames.includes('idx_request_status_due')) {
+    await conn.query('ALTER TABLE requests ADD INDEX idx_request_status_due (status, due_date)');
+    console.log('  ✅ requests.idx_request_status_due');
+  }
+
+  await conn.query(`
+    CREATE TABLE IF NOT EXISTS request_allocations (
+      id int NOT NULL AUTO_INCREMENT,
+      request_id int NOT NULL,
+      quantity int NOT NULL,
+      unit_cost_at_time decimal(12,2) NOT NULL DEFAULT '0.00',
+      stock_out_id int DEFAULT NULL,
+      allocated_by int DEFAULT NULL,
+      allocated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      notes text,
+      created_at timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      KEY idx_req_alloc_request (request_id),
+      KEY idx_req_alloc_date (allocated_at),
+      KEY idx_req_alloc_stock_out (stock_out_id),
+      CONSTRAINT fk_req_alloc_request FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_req_alloc_stock_out FOREIGN KEY (stock_out_id) REFERENCES stock_out(id) ON DELETE SET NULL,
+      CONSTRAINT fk_req_alloc_user FOREIGN KEY (allocated_by) REFERENCES users(id) ON DELETE SET NULL,
+      CONSTRAINT chk_req_alloc_quantity_positive CHECK (quantity > 0)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+  `);
+  console.log('  ✅ request_allocations table');
+
+  await conn.query(`
+    CREATE TABLE IF NOT EXISTS request_returns (
+      id int NOT NULL AUTO_INCREMENT,
+      request_id int NOT NULL,
+      allocation_id int DEFAULT NULL,
+      returned_quantity int NOT NULL,
+      item_condition enum('good','damaged','lost') NOT NULL DEFAULT 'good',
+      unit_cost_at_time decimal(12,2) NOT NULL DEFAULT '0.00',
+      notes text,
+      return_date date NOT NULL,
+      created_by int DEFAULT NULL,
+      created_at timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      KEY idx_req_return_request (request_id),
+      KEY idx_req_return_date (return_date),
+      CONSTRAINT fk_req_return_request FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_req_return_allocation FOREIGN KEY (allocation_id) REFERENCES request_allocations(id) ON DELETE SET NULL,
+      CONSTRAINT fk_req_return_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+      CONSTRAINT chk_req_return_quantity_positive CHECK (returned_quantity > 0)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+  `);
+  console.log('  ✅ request_returns table');
+
   // ---------- Migration 022: CHECK constraints ----------
   console.log('\n📦 Migration 022 — CHECK constraints...');
   const [existingChecks] = await conn.query(
@@ -173,6 +309,8 @@ async function main() {
   console.log(`  - Migration 020 (drop customers): APPLIED`);
   console.log(`  - Migration 022 (constraints): ${added} added`);
   console.log(`  - Migration 022 (indexes): ${idxAdded} added`);
+  console.log('  - Migration 022 (request allocation columns): OK');
+  console.log('  - Migration 027 (request due dates/returns): OK');
 }
 
 main().catch(err => {

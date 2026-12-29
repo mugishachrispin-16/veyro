@@ -1,4 +1,4 @@
-# 📊 Mizero Inventory Hub — Frontend Performance Audit Report
+# 📊 Mizero TSS Inventory Hub — Frontend Performance Audit Report
 
 **Date:** June 23, 2026
 **Analyst:** Codebuff Performance Engineer

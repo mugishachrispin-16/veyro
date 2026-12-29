@@ -3,8 +3,11 @@ import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import toast from 'react-hot-toast';
 import { HiOutlineShieldCheck, HiOutlineSave, HiOutlineKey, HiOutlineMail, HiOutlineUser, HiOutlineExclamation, HiOutlineTrash, HiOutlineChevronDown, HiOutlineShieldExclamation } from 'react-icons/hi';
+import { useI18n } from '../i18n/I18nContext';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 
 export default function Profile() {
+  const { t } = useI18n();
   const { user, login: refreshAuth } = useAuth();
   const [fullName, setFullName] = useState(user?.full_name || '');
   const [email, setEmail] = useState(user?.email || '');
@@ -26,9 +29,9 @@ export default function Profile() {
         const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
         localStorage.setItem('user', JSON.stringify({ ...currentUser, ...data.user }));
       }
-      toast.success(data.message || 'Profile updated');
+      toast.success(data.message || t('Profile updated successfully'));
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to update profile');
+      toast.error(error.response?.data?.message || t('Failed to update profile'));
     } finally {
       setSaving(false);
     }
@@ -37,18 +40,18 @@ export default function Profile() {
   const handlePasswordChange = async (e) => {
     e.preventDefault();
     if (newPassword !== confirmPassword) {
-      toast.error('Passwords do not match');
+      toast.error(t('Passwords do not match'));
       return;
     }
     setChangingPassword(true);
     try {
       await api.put('/auth/change-password', { current_password: currentPassword, new_password: newPassword });
-      toast.success('Password changed successfully');
+      toast.success(t('Password changed successfully'));
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to change password');
+      toast.error(error.response?.data?.message || t('Failed to change password'));
     } finally {
       setChangingPassword(false);
     }
@@ -83,7 +86,7 @@ export default function Profile() {
 
   const handleVerifyPassword = async () => {
     if (!resetPassword.trim()) {
-      toast.error('Please enter your password');
+      toast.error(t('Please enter your password'));
       return;
     }
     setIsVerifyingPassword(true);
@@ -124,28 +127,42 @@ export default function Profile() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>My Profile</h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Manage your account settings and security</p>
+          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>{t('My Profile')}</h1>
+          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{t('Manage your account settings and security')}</p>
         </div>
         {isSuperAdmin && (
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 border border-yellow-300">
             <HiOutlineShieldCheck className="w-4 h-4" />
-            Protected System Account
+            {t('Protected System Account')}
           </span>
         )}
+      </div>
+
+      {/* Language preference */}
+      <div className="card flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h2 className="text-lg font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+            <HiOutlineMail className="w-5 h-5" style={{ color: 'var(--text-muted)' }} />
+            {t('Language')}
+          </h2>
+          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
+            {t('Choose the language used across the application.')}
+          </p>
+        </div>
+        <LanguageSwitcher variant="full" />
       </div>
 
       {/* Profile Info Section */}        <div className="card">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
             <HiOutlineUser className="w-5 h-5" style={{ color: 'var(--text-muted)' }} />
-            Account Information
+            {t('Account information')}
           </h2>
         <form onSubmit={handleProfileUpdate} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="form-label">Full Name</label>
+              <label className="form-label">{t('Full name')}</label>
               <input
                 className="form-input"
                 value={fullName}
@@ -154,7 +171,7 @@ export default function Profile() {
               />
             </div>
             <div>
-              <label className="form-label">Email</label>
+              <label className="form-label">{t('Email')}</label>
               <input
                 type="email"
                 className="form-input"
@@ -168,20 +185,20 @@ export default function Profile() {
           {/* Protected fields (read-only) */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="form-label text-gray-400">Role</label>
+              <label className="form-label text-gray-400">{t('Role')}</label>
               <div className="form-input cursor-not-allowed flex items-center h-10" style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-muted)' }}>
-                {user?.role?.replace('_', ' ')}
+                {t(String(user?.role || '').replace(/_/g, ' '))}
                 {isSuperAdmin && (
-                  <span className="ml-2 text-xs" style={{ color: 'var(--accent-yellow)' }}>(protected)</span>
+                  <span className="ml-2 text-xs" style={{ color: 'var(--accent-yellow)' }}>{t('(protected)')}</span>
                 )}
               </div>
             </div>
             <div>
-              <label className="form-label text-gray-400">Status</label>
+              <label className="form-label text-gray-400">{t('Status')}</label>
               <div className="form-input cursor-not-allowed flex items-center h-10" style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-muted)' }}>
-                {user?.status || 'active'}
+                {t(user?.status || 'active')}
                 {isSuperAdmin && (
-                  <span className="ml-2 text-xs" style={{ color: 'var(--accent-yellow)' }}>(protected)</span>
+                  <span className="ml-2 text-xs" style={{ color: 'var(--accent-yellow)' }}>{t('(protected)')}</span>
                 )}
               </div>
             </div>
@@ -194,7 +211,7 @@ export default function Profile() {
               className="btn-primary flex items-center gap-2"
             >
               <HiOutlineSave className="w-4 h-4" />
-              {saving ? 'Saving...' : 'Save Changes'}
+              {saving ? t('Saving...') : t('Save changes')}
             </button>
           </div>
         </form>
@@ -203,11 +220,11 @@ export default function Profile() {
       {/* Change Password Section */}        <div className="card">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
             <HiOutlineKey className="w-5 h-5" style={{ color: 'var(--text-muted)' }} />
-            Change Password
+            {t('Change Password')}
           </h2>
         <form onSubmit={handlePasswordChange} className="space-y-4 max-w-md">
           <div>
-            <label className="form-label">Current Password</label>
+            <label className="form-label">{t('Current password')}</label>
             <input
               type="password"
               className="form-input"
@@ -219,7 +236,7 @@ export default function Profile() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="form-label">New Password</label>
+              <label className="form-label">{t('New password')}</label>
               <input
                 type="password"
                 className="form-input"
@@ -230,7 +247,7 @@ export default function Profile() {
               />
             </div>
             <div>
-              <label className="form-label">Confirm New Password</label>
+              <label className="form-label">{t('Confirm new password')}</label>
               <input
                 type="password"
                 className="form-input"
@@ -241,7 +258,7 @@ export default function Profile() {
               />
             </div>
           </div>
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Min 8 characters, 1 uppercase, 1 number, 1 special character</p>
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('At least 8 characters with 1 uppercase letter, 1 number, and 1 special character')}</p>
           <div className="flex justify-end pt-2">
             <button
               type="submit"
@@ -249,7 +266,7 @@ export default function Profile() {
               className="btn-primary flex items-center gap-2"
             >
               <HiOutlineKey className="w-4 h-4" />
-              {changingPassword ? 'Changing...' : 'Change Password'}
+              {changingPassword ? t('Changing Password...') : t('Change Password')}
             </button>
           </div>
         </form>
@@ -269,9 +286,9 @@ export default function Profile() {
                 <HiOutlineShieldExclamation className="w-6 h-6 text-red-600" />
               </div>
               <div className="text-left">
-                <h2 className="text-lg font-bold text-red-800 dark:text-red-400">Danger Zone</h2>
+                <h2 className="text-lg font-bold text-red-800 dark:text-red-400">{t('Danger Zone')}</h2>
                 <p className="text-sm text-red-600 dark:text-red-400/70">
-                  {dangerZoneOpen ? 'Click to collapse' : 'Destructive actions — requires multi-factor confirmation'}
+                  {dangerZoneOpen ? t('Click to collapse') : t('Destructive actions — requires multi-factor confirmation')}
                 </p>
               </div>
             </div>
@@ -291,52 +308,52 @@ export default function Profile() {
                     <div className="flex items-start gap-3">
                       <HiOutlineExclamation className="w-6 h-6 text-red-600 shrink-0 mt-0.5" />
                       <div>
-                        <h3 className="font-bold text-red-800 dark:text-red-400">Irreversible Action</h3>
+                        <h3 className="font-bold text-red-800 dark:text-red-400">{t('Irreversible Action')}</h3>
                         <p className="text-sm text-red-700 dark:text-red-300 mt-1">
-                          You are about to permanently delete ALL transactional data in the system.
-                          This action <strong>cannot be undone</strong>.
+                          {t('You are about to permanently delete all transactional data in the system. This action')}{' '}
+                          <strong>{t('cannot be undone')}</strong>.
                         </p>
                       </div>
                     </div>
 
                     <div>
-                      <h4 className="text-sm font-semibold text-red-700 mb-2">Will Be DELETED:</h4>
+                      <h4 className="text-sm font-semibold text-red-700 mb-2">{t('Will Be DELETED:')}</h4>
                       <ul className="text-sm text-red-600 space-y-1 list-disc list-inside">
-                        <li>Stock In / Stock Out records</li>
-                        <li>Stock Adjustments</li>
-                        <li>Borrowings &amp; Returns</li>
-                        <li>Stock Requests &amp; Leftovers</li>
-                        <li>Damage &amp; Loss Liabilities (and payments)</li>
-                        <li>Budgets, Notifications &amp; Activity Logs</li>
-                        <li>Item quantities <strong>reset to 0</strong></li>
+                        <li>{t('Stock In / Stock Out records')}</li>
+                        <li>{t('Stock Adjustments')}</li>
+                        <li>{t('Borrowings & Returns')}</li>
+                        <li>{t('Stock Requests & Leftovers')}</li>
+                        <li>{t('Damage & Loss Liabilities (and payments)')}</li>
+                        <li>{t('Budgets, Notifications & Activity Logs')}</li>
+                        <li>{t('Item quantities')} <strong>{t('reset to 0')}</strong></li>
                       </ul>
                     </div>
 
                     <div className="rounded-lg p-3" style={{ backgroundColor: 'rgba(34, 197, 94, 0.08)', border: '1px solid rgba(34, 197, 94, 0.2)' }}>
-                      <h4 className="text-sm font-semibold text-green-700 mb-1">✓ Preserved:</h4>
+                      <h4 className="text-sm font-semibold text-green-700 mb-1">{t('Preserved:')}</h4>
                       <ul className="text-sm text-green-600 space-y-0.5 list-disc list-inside">
-                        <li>Item catalog (names, SKUs, categories, images)</li>
-                        <li>Users, roles &amp; departments</li>
-                        <li>System configuration</li>
+                        <li>{t('Item catalog (names, SKUs, categories, images)')}</li>
+                        <li>{t('Users, roles & departments')}</li>
+                        <li>{t('System configuration')}</li>
                       </ul>
                     </div>
 
                     <div className="rounded-lg p-3" style={{ backgroundColor: 'rgba(249, 115, 22, 0.08)', border: '1px solid rgba(249, 115, 22, 0.2)' }}>
-                      <h4 className="text-sm font-semibold text-orange-700 mb-1">⚠ Requirements:</h4>
+                      <h4 className="text-sm font-semibold text-orange-700 mb-1">{t('Requirements:')}</h4>
                       <ul className="text-sm text-orange-600 space-y-1 list-disc list-inside">
-                        <li>You must confirm your <strong>password</strong></li>
-                        <li>You must type an exact confirmation phrase</li>
-                        <li>This action is logged with your user ID and IP address</li>
-                        <li>Max 3 reset attempts per hour</li>
+                        <li>{t('You must confirm your')} <strong>password</strong></li>
+                        <li>{t('You must type an exact confirmation phrase')}</li>
+                        <li>{t('This action is logged with your user ID and IP address')}</li>
+                        <li>{t('Max 3 reset attempts per hour')}</li>
                       </ul>
                     </div>
                   </div>
 
                   <div className="flex gap-2 justify-end pt-2 border-t" style={{ borderColor: 'rgba(239, 68, 68, 0.2)' }}>
-                    <button onClick={closeDangerZone} className="btn-secondary text-sm">Cancel</button>
+                    <button onClick={closeDangerZone} className="btn-secondary text-sm">{t('Cancel')}</button>
                     <button onClick={() => setResetStep('password')} className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2">
                       <HiOutlineShieldCheck className="w-4 h-4" />
-                      I Understand — Continue
+                      {t('I Understand — Continue')}
                     </button>
                   </div>
                 </div>
@@ -348,8 +365,8 @@ export default function Profile() {
                   <div className="flex items-center gap-3">
                     <HiOutlineShieldCheck className="w-6 h-6 text-red-600 shrink-0" />
                     <div>
-                      <h3 className="font-bold text-red-800 dark:text-red-400">Confirm Your Identity</h3>
-                      <p className="text-sm text-red-600 mt-1">Enter your current password to proceed.</p>
+                      <h3 className="font-bold text-red-800 dark:text-red-400">{t('Confirm Your Identity')}</h3>
+                      <p className="text-sm text-red-600 mt-1">{t('Enter your current password to proceed.')}</p>
                     </div>
                   </div>
 
@@ -360,7 +377,7 @@ export default function Profile() {
                     </div>
                   )}
                   <div>
-                    <label className="block text-sm font-medium text-red-700 mb-1">Current Password</label>
+                    <label className="block text-sm font-medium text-red-700 mb-1">{t('Current Password')}</label>
                     <input
                       type="password"
                       className="w-full rounded-lg border-2 px-3 py-2.5 text-sm focus:outline-none transition-colors"
@@ -371,7 +388,7 @@ export default function Profile() {
                       }}
                       value={resetPassword}
                       onChange={(e) => { setResetPassword(e.target.value); setResetError(''); }}
-                      placeholder="Enter your password to confirm identity"
+                      placeholder={t('Enter your password to confirm identity')}
                       autoFocus
                       onFocus={(e) => e.target.style.borderColor = 'var(--accent-red)'}
                       onBlur={(e) => e.target.style.borderColor = 'rgba(239, 68, 68, 0.3)'}
@@ -379,8 +396,8 @@ export default function Profile() {
                   </div>
 
                   <div className="flex gap-2 justify-end pt-2 border-t" style={{ borderColor: 'rgba(239, 68, 68, 0.2)' }}>
-                    <button onClick={closeDangerZone} className="btn-secondary text-sm">Cancel</button>
-                    <button onClick={() => setResetStep('start')} className="btn-secondary text-sm">Back</button>
+                    <button onClick={closeDangerZone} className="btn-secondary text-sm">{t('Cancel')}</button>
+                    <button onClick={() => setResetStep('start')} className="btn-secondary text-sm">{t('Back')}</button>
                     <button
                       onClick={handleVerifyPassword}
                       disabled={!resetPassword.trim() || isVerifyingPassword}
@@ -392,10 +409,10 @@ export default function Profile() {
                             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                           </svg>
-                          Verifying...
+                          {t('Verifying...')}
                         </>
                       ) : (
-                        'Verify & Continue'
+                        t('Verify & Continue')
                       )}
                     </button>
                   </div>
@@ -408,9 +425,9 @@ export default function Profile() {
                   <div className="flex items-center gap-3">
                     <HiOutlineExclamation className="w-6 h-6 text-red-600 shrink-0" />
                     <div>
-                      <h3 className="font-bold text-red-800 dark:text-red-400">Final Confirmation Phrase</h3>
+                      <h3 className="font-bold text-red-800 dark:text-red-400">{t('Final Confirmation Phrase')}</h3>
                       <p className="text-sm text-red-600 mt-1">
-                        Type <strong>RESET ALL DATA</strong> or <strong>WIPE TRANSACTIONS</strong> to confirm.
+                        {t('Type')} <strong>RESET ALL DATA</strong> or <strong>WIPE TRANSACTIONS</strong> {t('to confirm.')}
                       </p>
                     </div>
                   </div>
@@ -423,7 +440,7 @@ export default function Profile() {
                   )}
 
                   <div>
-                    <label className="block text-sm font-medium text-red-700 mb-1">Confirmation Phrase</label>
+                    <label className="block text-sm font-medium text-red-700 mb-1">{t('Confirmation Phrase')}</label>
                     <input
                       type="text"
                       className="w-full rounded-lg border-2 px-3 py-2.5 text-sm focus:outline-none transition-colors font-mono tracking-wider"
@@ -439,22 +456,22 @@ export default function Profile() {
                         setResetPhrase(e.target.value);
                         setResetError('');
                       }}
-                      placeholder="Type RESET ALL DATA or WIPE TRANSACTIONS"
+                      placeholder={t('Type RESET ALL DATA or WIPE TRANSACTIONS')}
                       autoFocus
                     />
                     <p className="text-xs mt-1.5" style={{ color: 'var(--text-muted)' }}>
-                      Phrase must match exactly (case-insensitive)
+                      {t('Phrase must match exactly (case-insensitive)')}
                     </p>
                   </div>
 
                   <div className="flex gap-2 justify-end pt-2 border-t" style={{ borderColor: 'rgba(239, 68, 68, 0.2)' }}>
-                    <button onClick={closeDangerZone} className="btn-secondary text-sm">Cancel</button>
-                    <button onClick={() => { setResetStep('password'); setResetError(''); }} className="btn-secondary text-sm">Back</button>
+                    <button onClick={closeDangerZone} className="btn-secondary text-sm">{t('Cancel')}</button>
+                    <button onClick={() => { setResetStep('password'); setResetError(''); }} className="btn-secondary text-sm">{t('Back')}</button>
                     <button
                       onClick={() => {
                         const phrase = resetPhrase.trim().toUpperCase();
                         if (phrase !== 'RESET ALL DATA' && phrase !== 'WIPE TRANSACTIONS') {
-                          setResetError('Phrase must be exactly "RESET ALL DATA" or "WIPE TRANSACTIONS"');
+                          setResetError(t('Phrase must be exactly "RESET ALL DATA" or "WIPE TRANSACTIONS"'));
                           return;
                         }
                         setResetStep('confirm');
@@ -462,7 +479,7 @@ export default function Profile() {
                       disabled={!resetPhrase.trim()}
                       className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center gap-2"
                     >
-                      Confirm Phrase
+                      {t('Confirm Phrase')}
                     </button>
                   </div>
                 </div>
@@ -475,30 +492,30 @@ export default function Profile() {
                     <div className="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center mx-auto mb-3">
                       <HiOutlineExclamation className="w-8 h-8 text-red-600" />
                     </div>
-                    <h3 className="text-lg font-bold text-red-800 dark:text-red-400">FINAL WARNING</h3>
+                    <h3 className="text-lg font-bold text-red-800 dark:text-red-400">{t('FINAL WARNING')}</h3>
                     <p className="text-sm text-red-600 mt-1">
-                      This is the last step. Once confirmed, all transactional data will be permanently deleted.
+                      {t('This is the last step. Once confirmed, all transactional data will be permanently deleted.')}
                     </p>
                   </div>
 
                   <div className="rounded-lg p-3 text-sm" style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)' }}>
                     <div className="flex justify-between items-center py-1">
-                      <span className="text-red-700 font-medium">Identity</span>
+                      <span className="text-red-700 font-medium">{t('Identity')}</span>
                       <span className="text-red-600 font-mono text-xs">{user?.full_name} ({user?.email})</span>
                     </div>
                     <div className="flex justify-between items-center py-1">
-                      <span className="text-red-700 font-medium">Confirmation</span>
+                      <span className="text-red-700 font-medium">{t('Confirmation')}</span>
                       <span className="text-red-600 font-mono text-xs">{resetPhrase.trim().toUpperCase()}</span>
                     </div>
                     <div className="flex justify-between items-center py-1">
-                      <span className="text-red-700 font-medium">Action</span>
-                      <span className="text-red-600 font-semibold text-xs">DELETE ALL TRANSACTIONAL DATA</span>
+                      <span className="text-red-700 font-medium">{t('Action')}</span>
+                      <span className="text-red-600 font-semibold text-xs">{t('DELETE ALL TRANSACTIONAL DATA')}</span>
                     </div>
                   </div>
 
                   <div className="flex gap-2 justify-end pt-2 border-t" style={{ borderColor: 'rgba(239, 68, 68, 0.2)' }}>
-                    <button onClick={closeDangerZone} className="btn-secondary text-sm">Cancel — Keep Data Safe</button>
-                    <button onClick={() => { setResetStep('phrase'); setResetError(''); }} className="btn-secondary text-sm">Back</button>
+                    <button onClick={closeDangerZone} className="btn-secondary text-sm">{t('Cancel — Keep Data Safe')}</button>
+                    <button onClick={() => { setResetStep('phrase'); setResetError(''); }} className="btn-secondary text-sm">{t('Back')}</button>
                     <button
                       onClick={handleResetData}
                       disabled={isResetting}
@@ -510,12 +527,12 @@ export default function Profile() {
                             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                           </svg>
-                          Resetting...
+                          {t('Resetting...')}
                         </>
                       ) : (
                         <>
                           <HiOutlineTrash className="w-4 h-4" />
-                          EXECUTE RESET
+                          {t('EXECUTE RESET')}
                         </>
                       )}
                     </button>
@@ -530,8 +547,8 @@ export default function Profile() {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                   </svg>
-                  <p className="font-semibold text-red-700">Resetting all transactional data...</p>
-                  <p className="text-sm text-red-500">Please wait — this may take a moment.</p>
+                  <p className="font-semibold text-red-700">{t('Resetting all transactional data...')}</p>
+                  <p className="text-sm text-red-500">{t('Please wait — this may take a moment.')}</p>
                 </div>
               )}
             </div>

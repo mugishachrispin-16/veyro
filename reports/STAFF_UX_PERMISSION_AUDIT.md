@@ -1,4 +1,4 @@
-# 🎯 Mizero Inventory Hub — Staff UX & Permission Audit Report
+# 🎯 Mizero TSS Inventory Hub — Staff UX & Permission Audit Report
 
 **Generated:** June 23, 2026
 **Scope:** Staff dashboard refinement, sidebar cleanup, notification routing, role-based security

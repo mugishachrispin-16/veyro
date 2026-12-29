@@ -12,13 +12,13 @@ export default defineConfig({
     }),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'android-chrome-192x192.png', 'android-chrome-512x512.png'],
+      includeAssets: ['favicon.svg', 'favicon.png', 'apple-touch-icon.png', 'android-chrome-192x192.png', 'android-chrome-512x512.png'],
       manifest: {
-        name: 'Mizero Inventory System',
-        short_name: 'Mizero Inventory',
-        description: 'Mizero Inventory Management System — Smart Department-Centered Inventory Intelligence',
-        theme_color: '#8B9EFF',
-        background_color: '#F1F4FD',
+        name: 'VEYRO Inventory Hub',
+        short_name: 'VEYRO',
+        description: 'VEYRO Inventory Hub — Everything. Under control.',
+        theme_color: '#080B12',
+        background_color: '#F4F7FC',
         display: 'standalone',
         orientation: 'portrait-primary',
         start_url: '/',
@@ -83,10 +83,10 @@ export default defineConfig({
     }),
   ],
   server: {
-    port: 5173,
+    port: 3173,
     proxy: {
       '/api': {
-        target: 'http://localhost:5000',
+        target: 'http://localhost:3030',
         changeOrigin: true,
       },
     },

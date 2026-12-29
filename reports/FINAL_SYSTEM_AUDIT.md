@@ -1,4 +1,4 @@
-# MIZERO INVENTORY HUB — FINAL SYSTEM AUDIT REPORT
+# MIZERO TSS INVENTORY HUB — FINAL SYSTEM AUDIT REPORT
 
 **Date:** June 16, 2026  
 **Audit Type:** Full System Audit & Remediation (13 Phases)
@@ -7,7 +7,7 @@
 
 ## Executive Summary
 
-After implementing 13 phases of improvements, Mizero Inventory Hub has been hardened from a **school-level production system (81/100)** to a **near-enterprise-ready system (89/100)**. Critical issues around testing, security, financial precision, performance, RBAC, and code quality have been systematically addressed.
+After implementing 13 phases of improvements, Mizero TSS Inventory Hub has been hardened from a **school-level production system (81/100)** to a **near-enterprise-ready system (89/100)**. Critical issues around testing, security, financial precision, performance, RBAC, and code quality have been systematically addressed.
 
 ---
 

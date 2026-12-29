@@ -1,5 +1,6 @@
 const { getApp, loginAs, authRequest, getCsrfOnly } = require('./helpers');
 const request = require('supertest');
+const pool = require('../config/db');
 
 let app;
 let auth;
@@ -9,6 +10,14 @@ beforeAll(async () => {
   app = getApp();
   auth = await loginAs('admin@mizero.com', 'password123');
   csrf = await getCsrfOnly();
+
+  // The import tests assert exact insert/merge/restore counts, so rename
+  // items created by previous runs of this suite. Renaming (instead of
+  // deleting) keeps existing stock/request history intact and keeps the
+  // suite repeatable across runs.
+  await pool.query(
+    "UPDATE items SET name = CONCAT(name, ' [stale run]') WHERE name IN ('CSV Import Test A', 'CSV Import Test B', 'Merge Test Item', 'Restore Test Item')"
+  );
 });
 
 describe('📄 CSV Import - Preview', () => {

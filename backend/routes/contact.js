@@ -89,7 +89,7 @@ router.post(
         `Message:`,
         `${message}`,
         ``,
-        `— Submitted via Mizero Inventory Hub Contact Form`,
+        `— Submitted via VEYRO Inventory Hub Contact Form`,
       ].join('\n');
 
       const emailHtml = `
@@ -118,7 +118,7 @@ router.post(
             </table>
           </div>
           <div style="text-align: center; padding: 12px; color: #9ca3af; font-size: 12px;">
-            Mizero Inventory Hub — Contact Form
+            VEYRO Inventory Hub — Contact Form
           </div>
         </div>
       `;
@@ -134,7 +134,7 @@ router.post(
       if (sent) {
         await sendEmail({
           to: email,
-          subject: `Thank you for contacting Mizero Inventory Hub`,
+          subject: `Thank you for contacting VEYRO Inventory Hub`,
           text: [
             `Hi ${safeName},`,
             ``,
@@ -149,8 +149,8 @@ router.post(
             `------------------------`,
             ``,
             `Best regards,`,
-            `Mizero Inventory Hub Team`,
-            `Mizero Technical Secondary School`,
+            `VEYRO Inventory Hub Team`,
+            `VEYRO`,
             `Rusizi, Rwanda`,
           ].join('\n'),
           html: `
@@ -170,13 +170,13 @@ router.post(
 
                 <p style="color: #6b7280; line-height: 1.6; margin-top: 16px;">
                   Best regards,<br/>
-                  <strong style="color: #374151;">Mizero Inventory Hub Team</strong><br/>
-                  Mizero Technical Secondary School<br/>
+                  <strong style="color: #374151;">VEYRO Inventory Hub Team</strong><br/>
+                  VEYRO<br/>
                   Rusizi, Rwanda
                 </p>
               </div>
               <div style="text-align: center; padding: 12px; color: #9ca3af; font-size: 12px;">
-                Mizero Inventory Hub — Contact Form Auto-Reply
+                VEYRO Inventory Hub — Contact Form Auto-Reply
               </div>
             </div>
           `

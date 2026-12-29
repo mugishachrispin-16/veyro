@@ -7,6 +7,8 @@ import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import { HiOutlinePlus, HiOutlineEye } from 'react-icons/hi';
 import { formatCurrency } from '../utils/format';
+import { toInt } from '../utils/numeric';
+import { useI18n } from '../i18n/I18nContext';
 
 const SORT_OPTIONS = [
   { value: 'created_at', label: 'Date Created' },
@@ -17,6 +19,7 @@ const SORT_OPTIONS = [
 ];
 
 export default function Returns() {
+  const { t } = useI18n();
   const { user, getUserDepartments } = useAuth();
   const userDeptIds = getUserDepartments();
   const [records, setRecords] = useState([]);
@@ -31,7 +34,7 @@ export default function Returns() {
   const [showDetail, setShowDetail] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [selectedBorrowing, setSelectedBorrowing] = useState(null);
-  const [form, setForm] = useState({ borrowing_id: '', returned_quantity: 1, condition: 'good', notes: '', return_date: new Date().toISOString().split('T')[0] });
+  const [form, setForm] = useState({ borrowing_id: '', returned_quantity: '', condition: 'good', notes: '', return_date: new Date().toISOString().split('T')[0] });
 
   // Build a map of borrowing_id -> department_id from items
   const borrowingDeptMap =
@@ -96,18 +99,18 @@ export default function Returns() {
         // Damaged (half price) and lost (full price) are recorded as liabilities, NOT returns
         const { data } = await api.post('/damage-liabilities', {
           borrowing_id: form.borrowing_id,
-          returned_quantity: form.returned_quantity,
+          returned_quantity: toInt(form.returned_quantity),
           liability_type: form.condition,
           notes: form.notes
         });
         toast.success(data.message);
       } else {
-        await api.post('/returns', form);
+        await api.post('/returns', { ...form, returned_quantity: toInt(form.returned_quantity) });
         toast.success('Return recorded');
       }
       setShowModal(false);
       setSelectedBorrowing(null);
-      setForm({ borrowing_id: '', returned_quantity: 1, condition: 'good', notes: '', return_date: new Date().toISOString().split('T')[0] });
+      setForm({ borrowing_id: '', returned_quantity: '', condition: 'good', notes: '', return_date: new Date().toISOString().split('T')[0] });
       fetchRecords();
       fetchBorrowings();
     } catch (error) {
@@ -118,13 +121,13 @@ export default function Returns() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>Returns</h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Manage returned borrowed items and their condition</p>
+          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>{t('Returns')}</h1>
+          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{t('Manage returned borrowed items and their condition')}</p>
         </div>
         <button onClick={() => setShowModal(true)} className="btn-primary flex items-center gap-2">
-          <HiOutlinePlus className="w-4 h-4" /> Record Return
+          <HiOutlinePlus className="w-4 h-4" /> {t('Record Return')}
         </button>
       </div>
 
@@ -145,18 +148,18 @@ export default function Returns() {
           <table className="w-full">
             <thead style={{ backgroundColor: 'var(--bg-secondary)' }}>
               <tr>
-                <th className="table-header">Return Date</th>
-                <th className="table-header">Item</th>
-                <th className="table-header">Borrower</th>
-                <th className="table-header">Returned Qty</th>
-                <th className="table-header">Condition</th>
-                <th className="table-header">Notes</th>
-              <th className="table-header">Recorded By</th>
-              <th className="table-header">Actions</th>
+                <th className="table-header">{t('Return Date')}</th>
+                <th className="table-header">{t('Item')}</th>
+                <th className="table-header">{t('Borrower')}</th>
+                <th className="table-header">{t('Returned Qty')}</th>
+                <th className="table-header">{t('Condition')}</th>
+                <th className="table-header">{t('Notes')}</th>
+              <th className="table-header">{t('Recorded By')}</th>
+              <th className="table-header">{t('Actions')}</th>
             </tr>
             </thead>
             <tbody className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
-              {records.map((r) => (
+              {records.map((r) => {  return  (
                 <tr key={r.id} className="table-row">
                   <td className="table-cell">{new Date(r.return_date).toLocaleDateString()}</td>
                   <td className="table-cell font-medium">{r.item_name}</td>
@@ -172,19 +175,19 @@ export default function Returns() {
                   <td className="table-cell">{r.notes || '-'}</td>
                   <td className="table-cell">{r.created_by_name || '-'}</td>
                   <td className="table-cell">
-                    <button onClick={() => { setSelectedRecord(r); setShowDetail(true); }} className="text-blue-600 hover:text-blue-800" title="View Details">
+                    <button onClick={() => { setSelectedRecord(r); setShowDetail(true); }} className="text-blue-600 hover:text-blue-800" title={t('View Details')}>
                       <HiOutlineEye className="w-4 h-4" />
                     </button>
                   </td>
                 </tr>
-              ))}
-              {!records.length && <tr><td colSpan={8} className="text-center py-8" style={{ color: 'var(--text-muted)' }}>No returns found</td></tr>}
+              ); })}
+              {!records.length && <tr><td colSpan={8} className="text-center py-8" style={{ color: 'var(--text-muted)' }}>{t('No returns found')}</td></tr>}
             </tbody>
           </table>
         </div>
         <div className="p-4 flex items-center justify-between">
           <span className="text-sm" style={{ color: 'var(--text-muted)' }}>
-            Showing {records.length ? ((pagination.page - 1) * pageSize) + 1 : 0}-{Math.min(pagination.page * pageSize, pagination.total)} of {pagination.total} records
+            {t('Showing')} {records.length ? ((pagination.page - 1) * pageSize) + 1 : 0}-{Math.min(pagination.page * pageSize, pagination.total)} {t('of')} {pagination.total} records
           </span>
           <Pagination page={pagination.page} pages={pagination.pages} onPageChange={(p) => {
             setPagination(prev => ({ ...prev, page: p }));
@@ -193,34 +196,35 @@ export default function Returns() {
         </div>
       </div>
 
-      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title="Record Return">
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={t('Record Return')}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="form-label">Department</label>
+            <label className="form-label">{t('Department')}</label>
             <select className="form-input" value={selectedDeptId} onChange={(e) => { setSelectedDeptId(e.target.value); setSelectedBorrowing(null); setForm({ ...form, borrowing_id: '' }); }}>
-              <option value="">Select Department</option>
-              <option value="all">All Departments</option>
+              <option value="">{t('Select Department')}</option>
+              <option value="all">{t('All Departments')}</option>
               {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
             {selectedDeptId === '' && (
-              <p className="text-xs text-amber-600 mt-1">Tip: Select &quot;All Departments&quot; to see all borrowings, or pick a specific department to filter.</p>
+              <p className="text-xs text-amber-600 mt-1">{t('Tip: Select "All Departments" to see all borrowings, or pick a specific department to filter.')}</p>
             )}
           </div>
           <div>
-            <label className="form-label">Borrowing *</label>
+            <label className="form-label">{t('Borrowing *')}</label>
             <select className="form-input" value={form.borrowing_id}
               onChange={(e) => {
                 const b = (selectedDeptId === 'all' ? borrowings : filteredBorrowings).find(bor => String(bor.id) === e.target.value);
                 setSelectedBorrowing(b || null);
-                setForm({ ...form, borrowing_id: e.target.value, returned_quantity: 1 });
+                setForm({ ...form, borrowing_id: e.target.value, returned_quantity: '' });
               }}
               required disabled={!selectedDeptId}>
-              <option value="">{selectedDeptId ? 'Select Borrowing' : 'Select a department first'}</option>
+              <option value="">{selectedDeptId ? t('Select Borrowing') : t('Select a department first')}</option>
               {(selectedDeptId === 'all' ? borrowings : filteredBorrowings).map((b) => {
+  
                 const remaining = b.remaining_qty ?? b.quantity;
                 return remaining > 0 ? (
                   <option key={b.id} value={b.id}>
-                    {b.borrower_name} - {b.item_name} (Issued: {b.quantity} | Remaining: {remaining})
+                    {b.borrower_name} - {b.item_name} {t('(Issued:')} {b.quantity} {t('| Remaining:')} {remaining})
                   </option>
                 ) : null;
               })}
@@ -228,15 +232,15 @@ export default function Returns() {
             {selectedBorrowing && (
               <div className="mt-2 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
                 <div className="flex justify-between">
-                  <span>Originally issued:</span>
+                  <span>{t('Originally issued:')}</span>
                   <span className="font-semibold">{selectedBorrowing.quantity}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Already returned:</span>
+                  <span>{t('Already returned:')}</span>
                   <span className="font-semibold">{selectedBorrowing.already_returned || 0}</span>
                 </div>
                 <div className="flex justify-between border-t border-blue-200 pt-1 mt-1">
-                  <span className="font-medium">Available to return:</span>
+                  <span className="font-medium">{t('Available to return:')}</span>
                   <span className="font-semibold text-green-700">{selectedBorrowing.remaining_qty ?? selectedBorrowing.quantity}</span>
                 </div>
               </div>
@@ -244,95 +248,94 @@ export default function Returns() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="form-label">{form.condition === 'damaged' ? 'Damaged Qty *' : form.condition === 'lost' ? 'Lost Qty *' : 'Returned Qty *'}</label>
+              <label className="form-label">{form.condition === 'damaged' ? t('Damaged Qty *') : form.condition === 'lost' ? t('Lost Qty *') : t('Returned Qty *')}</label>
               {(form.condition === 'damaged' || form.condition === 'lost') && (
-                <p className="text-xs text-amber-600 mb-1">Only the {form.condition === 'lost' ? 'lost' : 'damaged'} quantity (max: {selectedBorrowing?.remaining_qty ?? '-'})</p>
+                <p className="text-xs text-amber-600 mb-1">{t('Only the')} {form.condition === 'lost' ? 'lost' : 'damaged'} {t('quantity (max:')} {selectedBorrowing?.remaining_qty ?? '-'})</p>
               )}
               <input type="number" className="form-input" value={form.returned_quantity}
-                onChange={(e) => setForm({ ...form, returned_quantity: parseInt(e.target.value) || 0 })}
+                onChange={(e) => setForm({ ...form, returned_quantity: e.target.value })}
+                placeholder={selectedBorrowing ? `Max ${selectedBorrowing.remaining_qty ?? selectedBorrowing.quantity}` : 'e.g. 1'}
                 min="1" max={selectedBorrowing ? (selectedBorrowing.remaining_qty ?? selectedBorrowing.quantity) : 99999} required />
               {selectedBorrowing && (form.condition === 'damaged' || form.condition === 'lost') && form.returned_quantity > 0 && (
                 <div className="mt-1 p-2 bg-blue-50 rounded text-xs text-blue-700">
-                  Unit Cost: {formatCurrency(selectedBorrowing.unit_cost_at_time || 0)} RWF
+                  {t('Unit Cost:')} {formatCurrency(selectedBorrowing.unit_cost_at_time || 0)} RWF
                   {' × '}{form.returned_quantity} = <strong>{formatCurrency(form.returned_quantity * parseFloat(selectedBorrowing.unit_cost_at_time || 0))} RWF</strong>
-                  {' → '}{form.condition === 'lost' ? '100% Liability' : '50% Liability'}: <strong>{formatCurrency(form.returned_quantity * parseFloat(selectedBorrowing.unit_cost_at_time || 0) * (form.condition === 'lost' ? 1 : 0.5))} RWF</strong>
+                  {' → '}{form.condition === 'lost' ? t('100% Liability') : t('50% Liability')}: <strong>{formatCurrency(form.returned_quantity * parseFloat(selectedBorrowing.unit_cost_at_time || 0) * (form.condition === 'lost' ? 1 : 0.5))} RWF</strong>
                 </div>
               )}
             </div>
             <div>
-              <label className="form-label">Return Date</label>
+              <label className="form-label">{t('Return Date')}</label>
               <input type="date" className="form-input" value={form.return_date} disabled />
             </div>
           </div>
-          <div>              <label className="form-label">Condition *</label>
-            <select className="form-input" value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value, returned_quantity: 1 })}>
-              <option value="good">Good — return to inventory</option>
-              <option value="damaged">Damaged — record as liability (pay half price)</option>
-              <option value="lost">Lost — record as liability (pay full price)</option>
+          <div>              <label className="form-label">{t('Condition *')}</label>
+            <select className="form-input" value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value, returned_quantity: '' })}>
+              <option value="good">{t('Good — return to inventory')}</option>
+              <option value="damaged">{t('Damaged — record as liability (pay half price)')}</option>
+              <option value="lost">{t('Lost — record as liability (pay full price)')}</option>
             </select>
             {(form.condition === 'damaged' || form.condition === 'lost') && (
               <div className="mt-2 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800">
-                <p className="font-medium">⚠ This will NOT be recorded as a return.</p>
+                <p className="font-medium">{t('Warning: this will NOT be recorded as a return.')}</p>
                 {form.condition === 'damaged' ? (
-                  <p className="mt-1">A <strong>damage liability</strong> will be created for <strong>{selectedBorrowing?.borrower_name || 'the borrower'}</strong>.
-                  They must pay <strong>half</strong> the replacement cost. Use the <strong>Damage Liabilities</strong> page to track and mark as paid.</p>
+                  <p className="mt-1">A <strong>{t('damage liability')}</strong> {t('will be created for')} <strong>{selectedBorrowing?.borrower_name || t('the borrower')}</strong>{t('. They must pay')} <strong>half</strong> {t('the replacement cost. Use the')} <strong>{t('Damage Liabilities')}</strong> {t('page to track and mark as paid.')}</p>
                 ) : (
-                  <p className="mt-1">A <strong>loss liability</strong> will be created for <strong>{selectedBorrowing?.borrower_name || 'the borrower'}</strong>.
-                  They must pay the <strong>full</strong> replacement cost. Use the <strong>Damage Liabilities</strong> page to track and mark as paid.</p>
+                  <p className="mt-1">A <strong>{t('loss liability')}</strong> {t('will be created for')} <strong>{selectedBorrowing?.borrower_name || t('the borrower')}</strong>{t('. They must pay the')} <strong>full</strong> {t('replacement cost. Use the')} <strong>{t('Damage Liabilities')}</strong> {t('page to track and mark as paid.')}</p>
                 )}
               </div>
             )}
           </div>
           <div>
-            <label className="form-label">Notes</label>
+            <label className="form-label">{t('Notes')}</label>
             <textarea className="form-input" rows="3" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </div>
           <div className="flex gap-2 justify-end">
-            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">Cancel</button>
-            <button type="submit" className="btn-primary">Record Return</button>
+            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">{t('Cancel')}</button>
+            <button type="submit" className="btn-primary">{t('Record Return')}</button>
           </div>
         </form>
       </Modal>
 
       {/* Detail Modal */}
-      <Modal isOpen={showDetail} onClose={() => { setShowDetail(false); setSelectedRecord(null); }} title="Return Details" size="md">
+      <Modal isOpen={showDetail} onClose={() => { setShowDetail(false); setSelectedRecord(null); }} title={t('Return Details')} size="md">
         {selectedRecord && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Return Date</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Return Date')}</label>
                 <p className="font-medium">{new Date(selectedRecord.return_date).toLocaleDateString()}</p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Item</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Item')}</label>
                 <p className="font-medium">{selectedRecord.item_name}</p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">SKU</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('SKU')}</label>
                 <p className="font-medium font-mono text-sm">{selectedRecord.item_sku}</p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Borrower</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Borrower')}</label>
                 <p className="font-medium">{selectedRecord.borrower_name}</p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Returned Quantity</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Returned Quantity')}</label>
                 <p className="font-semibold text-lg text-green-600">{selectedRecord.returned_quantity}</p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Total Borrowed</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Total Borrowed')}</label>
                 <p className="font-semibold">{selectedRecord.borrowing_quantity}</p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Already Returned (Total)</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Already Returned (Total)')}</label>
                 <p className="font-semibold text-green-600">{selectedRecord.already_returned || 0}</p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Still Outstanding</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Still Outstanding')}</label>
                 <p className="font-semibold text-amber-600">{selectedRecord.remaining_qty ?? 0}</p>
               </div>
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Condition</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Condition')}</label>
                 <span className={{
                   good: 'badge-success',
                   damaged: 'badge-warning',
@@ -342,13 +345,13 @@ export default function Returns() {
             </div>
             {selectedRecord.notes && (
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Notes</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Notes')}</label>
                 <p className="text-gray-700 bg-gray-50 rounded-lg p-3">{selectedRecord.notes}</p>
               </div>
             )}
             <div className="border-t pt-4 grid grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-gray-500 uppercase tracking-wide">Recorded By</label>
+                <label className="text-xs text-gray-500 uppercase tracking-wide">{t('Recorded By')}</label>
                 <p className="font-medium">{selectedRecord.created_by_name || '-'}</p>
               </div>
             </div>

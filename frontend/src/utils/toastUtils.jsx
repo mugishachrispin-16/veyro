@@ -1,4 +1,5 @@
 import toast from 'react-hot-toast';
+import { useI18n } from '../i18n/I18nContext';
 
 /**
  * Show a success toast with an optional undo action.
@@ -19,7 +20,7 @@ export const toastSuccess = (message, onUndo, duration = 5000) => {
  }}
  className="ml-2 text-sm font-semibold text-blue-600 hover:text-blue-800 :text-blue-300"
  >
- Undo
+ {t('Undo')}
  </button>
  )}
  </div>

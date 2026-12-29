@@ -1,12 +1,13 @@
 -- =====================================================================
--- MIZERO INVENTORY HUB — FULL DATABASE SCHEMA
+-- MIZERO TSS INVENTORY HUB — FULL DATABASE SCHEMA
 -- =====================================================================
 -- Generated from the live, fully-migrated database (2026-09-27).
--- Provenance: schema.sql (base) + migrations 004–026
+-- Provenance: schema.sql (base) + migrations 004–027
+--   (027 adds request due dates, partial allocation and request_returns)
 --   (006-selling-price is intentionally empty; 018 does not exist.
 --    016 was applied with corrected syntax — COMMENT before AFTER.)
 --
--- Contents: 19 tables, all columns, indexes, foreign keys, CHECKs,
+-- Contents: 21 tables, all columns, indexes, foreign keys, CHECKs,
 -- and ENUM values exactly as the running backend expects.
 --
 -- HOW TO USE
@@ -293,8 +294,11 @@ CREATE TABLE `requests` (
   `quantity` int NOT NULL,
   `allocated_quantity` int NOT NULL DEFAULT '0' COMMENT 'Actual quantity allocated (may be less than requested for partial allocation).',
   `remaining_quantity` int GENERATED ALWAYS AS ((`quantity` - `allocated_quantity`)) STORED COMMENT 'Quantity still pending allocation.',
+  `due_date` date DEFAULT NULL COMMENT 'Expected return date for non-consumable (returnable) items.',
   `justification` text,
-  `status` enum('pending','approved','rejected','allocated') DEFAULT 'pending',
+  `status` enum('pending','approved','partially_allocated','rejected','allocated','cancelled') NOT NULL DEFAULT 'pending',
+  `allocated_at` timestamp NULL DEFAULT NULL COMMENT 'When the first allocation was issued.',
+  `returned_at` timestamp NULL DEFAULT NULL COMMENT 'When all allocated returnable units had been returned.',
   `reviewed_by` int DEFAULT NULL,
   `reviewed_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
@@ -305,13 +309,63 @@ CREATE TABLE `requests` (
   KEY `idx_request_item` (`item_id`),
   KEY `idx_request_status` (`status`),
   KEY `idx_request_created` (`created_at`),
+  KEY `idx_request_due_date` (`due_date`),
+  KEY `idx_request_status_due` (`status`,`due_date`),
   KEY `idx_requests_requester_id` (`requester_id`),
   KEY `idx_requests_item_id` (`item_id`),
   KEY `idx_requests_status` (`status`),
   KEY `idx_requests_created_at` (`created_at`),
+  CONSTRAINT `chk_request_quantity_positive` CHECK ((`quantity` > 0)),
+  CONSTRAINT `chk_request_allocated_non_negative` CHECK ((`allocated_quantity` >= 0)),
   CONSTRAINT `requests_ibfk_1` FOREIGN KEY (`requester_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `requests_ibfk_2` FOREIGN KEY (`item_id`) REFERENCES `items` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `requests_ibfk_3` FOREIGN KEY (`reviewed_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ============================================
+-- REQUEST ALLOCATIONS: one row per issue event
+-- ============================================
+CREATE TABLE `request_allocations` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `request_id` int NOT NULL,
+  `quantity` int NOT NULL,
+  `unit_cost_at_time` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT 'Item unit_cost snapshot at the moment of allocation (COGS).',
+  `stock_out_id` int DEFAULT NULL COMMENT 'Stock-out row created for this allocation.',
+  `allocated_by` int DEFAULT NULL,
+  `allocated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `notes` text,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_req_alloc_request` (`request_id`),
+  KEY `idx_req_alloc_date` (`allocated_at`),
+  KEY `idx_req_alloc_stock_out` (`stock_out_id`),
+  CONSTRAINT `fk_req_alloc_request` FOREIGN KEY (`request_id`) REFERENCES `requests` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_req_alloc_stock_out` FOREIGN KEY (`stock_out_id`) REFERENCES `stock_out` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_req_alloc_user` FOREIGN KEY (`allocated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `chk_req_alloc_quantity_positive` CHECK ((`quantity` > 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ============================================
+-- REQUEST RETURNS: one row per return event
+-- ============================================
+CREATE TABLE `request_returns` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `request_id` int NOT NULL,
+  `allocation_id` int DEFAULT NULL COMMENT 'Allocation the returned units came from (optional).',
+  `returned_quantity` int NOT NULL,
+  `item_condition` enum('good','damaged','lost') NOT NULL DEFAULT 'good',
+  `unit_cost_at_time` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT 'Weighted unit cost of the allocations being returned (valuation).',
+  `notes` text,
+  `return_date` date NOT NULL,
+  `created_by` int DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_req_return_request` (`request_id`),
+  KEY `idx_req_return_date` (`return_date`),
+  CONSTRAINT `fk_req_return_request` FOREIGN KEY (`request_id`) REFERENCES `requests` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_req_return_allocation` FOREIGN KEY (`allocation_id`) REFERENCES `request_allocations` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_req_return_user` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `chk_req_return_quantity_positive` CHECK ((`returned_quantity` > 0))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -523,6 +577,7 @@ CREATE TABLE `users` (
   `department_id` int DEFAULT NULL,
   `status` enum('active','inactive') DEFAULT 'active',
   `must_change_password` tinyint(1) NOT NULL DEFAULT '1' COMMENT 'When 1, the user must change their password on next login',
+  `preferred_language` varchar(5) NOT NULL DEFAULT 'en' COMMENT 'UI language: en or fr',
   `last_login` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -533,6 +588,7 @@ CREATE TABLE `users` (
   KEY `idx_users_department` (`department_id`),
   KEY `idx_users_status` (`status`),
   KEY `idx_users_must_change_password` (`must_change_password`),
+  KEY `idx_users_preferred_language` (`preferred_language`),
   CONSTRAINT `users_ibfk_1` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `users_ibfk_2` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

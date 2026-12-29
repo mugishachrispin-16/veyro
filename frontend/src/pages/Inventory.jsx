@@ -4,6 +4,7 @@ import api from '../services/api';
 import Modal from '../components/Modal';
 import SearchBar from '../components/SearchBar';
 import { useDebounce } from '../utils/useDebounce';
+import { toNumber } from '../utils/numeric';
 import { useAuth } from '../context/AuthContext';
 import { toastSuccess, toastError } from '../utils/toastUtils.jsx';
 import {
@@ -27,7 +28,10 @@ const formatCurrencyFull = (val) => {
   return Number(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
+import { useI18n } from '../i18n/I18nContext';
+
 export default function Inventory() {
+  const { t } = useI18n();
   const { user, getUserDepartments } = useAuth();
   const userDeptIds = getUserDepartments();
   const isStaff = user?.role === 'staff' || user?.role_name === 'staff';
@@ -42,7 +46,7 @@ export default function Inventory() {
   const [categories, setCategories] = useState([]);
   const [filters, setFilters] = useState({
     category: '', item_type: '', department_id: '',
-    low_stock: searchParams.get('filter') === 'low-stock' ? 'true' : ''
+    low_stock: canManage && searchParams.get('filter') === 'low-stock' ? 'true' : ''
   });
   const [expandedDepts, setExpandedDepts] = useState(new Set());
   const [loading, setLoading] = useState(false);
@@ -53,8 +57,8 @@ export default function Inventory() {
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({
-    name: '', description: '', category: '', unit: 'pcs', quantity: 0,
-    minimum_stock: 0, unit_cost: '', currency: 'RWF',
+    name: '', description: '', category: '', unit: 'pcs', quantity: '',
+    minimum_stock: '', unit_cost: '', currency: 'RWF',
     item_type: 'consumable', department_id: '', image: null
   });
   const [originalQuantity, setOriginalQuantity] = useState(0);
@@ -87,7 +91,7 @@ export default function Inventory() {
       const deptsWithItems = data.departments.filter(d => d.item_count > 0);
       setExpandedDepts(new Set(deptsWithItems.map(d => d.id)));
     } catch {
-      toastError('Failed to fetch inventory');
+      toastError(t('Failed to fetch inventory'));
     } finally {
       setLoading(false);
     }
@@ -120,8 +124,8 @@ export default function Inventory() {
   // ── CRUD handlers ──
   const resetForm = () => {
     setForm({
-      name: '', description: '', category: '', unit: 'pcs', quantity: 0,
-      minimum_stock: 0, unit_cost: '', currency: 'RWF',
+      name: '', description: '', category: '', unit: 'pcs', quantity: '',
+      minimum_stock: '', unit_cost: '', currency: 'RWF',
       item_type: 'consumable', department_id: '', image: null
     });
     setOriginalQuantity(0);
@@ -132,6 +136,8 @@ export default function Inventory() {
     const formData = new FormData();
     Object.entries(form).forEach(([key, val]) => {
       if (key === 'image' && val instanceof File) formData.append('image', val);
+      // Blank numeric fields fall back to the database default (0) on submit.
+      else if (key === 'quantity' || key === 'minimum_stock') formData.append(key, String(toNumber(val, 0)));
       else if (key !== 'image') formData.append(key, val);
     });
 
@@ -140,12 +146,12 @@ export default function Inventory() {
         await api.put(`/items/${editing.id}`, formData, {
           headers: { 'Content-Type': 'multipart/form-data' }
         });
-        toastSuccess('Item updated');
+        toastSuccess(t('Item updated'));
       } else {
         await api.post('/items', formData, {
           headers: { 'Content-Type': 'multipart/form-data' }
         });
-        toastSuccess('Item created');
+        toastSuccess(t('Item created'));
       }
       setShowModal(false);
       setEditing(null);
@@ -171,10 +177,10 @@ export default function Inventory() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to delete this item?')) return;
+    if (!confirm(t('Are you sure you want to delete this item?'))) return;
     try {
       await api.delete(`/items/${id}`);
-      toastSuccess('Item deleted');
+      toastSuccess(t('Item deleted'));
       fetchGroupedItems();
     } catch (error) {
       toastError(error.response?.data?.message || 'Failed to delete item');
@@ -189,7 +195,7 @@ export default function Inventory() {
       setSelectedIds([]);
       fetchGroupedItems();
     } catch {
-      toastError('Failed to delete some items');
+      toastError(t('Failed to delete some items'));
     }
   };
 
@@ -202,9 +208,9 @@ export default function Inventory() {
       a.href = url;
       a.download = 'inventory.csv';
       a.click();
-      toastSuccess('CSV exported');
+      toastSuccess(t('CSV exported'));
     } catch {
-      toastError('Failed to export CSV');
+      toastError(t('Failed to export CSV'));
     }
   };
 
@@ -266,9 +272,9 @@ export default function Inventory() {
       a.download = 'inventory-import-template.csv';
       a.click();
       window.URL.revokeObjectURL(url);
-      toastSuccess('Template downloaded');
+      toastSuccess(t('Template downloaded'));
     } catch {
-      toastError('Failed to download template');
+      toastError(t('Failed to download template'));
     }
   };
 
@@ -308,41 +314,43 @@ export default function Inventory() {
   // ── Filter options ──
   const categoryOptions = categories.map((c) => ({ value: c, label: c }));
   const typeOptions = [
-    { value: 'consumable', label: 'Consumable' },
-    { value: 'non-consumable', label: 'Non-Consumable' },
+    { value: 'consumable', label: t('Consumable') },
+    { value: 'non-consumable', label: t('Non-Consumable') },
   ];
   const departmentOptions = departments.map((d) => ({ value: d.id, label: d.name }));
 
   const quickFilters = [
-    { label: 'All', active: !filters.category && !filters.item_type && !filters.department_id && !filters.low_stock,
+    { label: t('All'), active: !filters.category && !filters.item_type && !filters.department_id && !filters.low_stock,
       onClick: () => setFilters({ category: '', item_type: '', department_id: '', low_stock: '' }) },
-    { label: 'Low Stock', active: filters.low_stock === 'true',
-      onClick: () => setFilters({ ...filters, low_stock: filters.low_stock === 'true' ? '' : 'true' }) },
-    { label: 'Consumable', active: filters.item_type === 'consumable',
+    ...(canManage ? [{
+      label: t('Low Stock'), active: filters.low_stock === 'true',
+      onClick: () => setFilters({ ...filters, low_stock: filters.low_stock === 'true' ? '' : 'true' })
+    }] : []),
+    { label: t('Consumable'), active: filters.item_type === 'consumable',
       onClick: () => setFilters({ ...filters, item_type: filters.item_type === 'consumable' ? '' : 'consumable' }) },
-    { label: 'Non-Consumable', active: filters.item_type === 'non-consumable',
+    { label: t('Non-Consumable'), active: filters.item_type === 'non-consumable',
       onClick: () => setFilters({ ...filters, item_type: filters.item_type === 'non-consumable' ? '' : 'non-consumable' }) },
   ];
 
   const activeFilterChips = [];
-  if (filters.category) activeFilterChips.push({ key: 'category', label: 'Category', value: filters.category, onRemove: () => setFilters({ ...filters, category: '' }) });
-  if (filters.item_type) activeFilterChips.push({ key: 'type', label: 'Type', value: filters.item_type, onRemove: () => setFilters({ ...filters, item_type: '' }) });
+  if (filters.category) activeFilterChips.push({ key: 'category', label: t('Category'), value: filters.category, onRemove: () => setFilters({ ...filters, category: '' }) });
+  if (filters.item_type) activeFilterChips.push({ key: 'type', label: t('Type'), value: filters.item_type, onRemove: () => setFilters({ ...filters, item_type: '' }) });
   if (filters.department_id) {
     const dept = departments.find(d => d.id == filters.department_id);
-    activeFilterChips.push({ key: 'dept', label: 'Department', value: dept?.name || filters.department_id, onRemove: () => setFilters({ ...filters, department_id: '' }) });
+    activeFilterChips.push({ key: 'dept', label: t('Department'), value: dept?.name || filters.department_id, onRemove: () => setFilters({ ...filters, department_id: '' }) });
   }
-  if (filters.low_stock) activeFilterChips.push({ key: 'low', label: 'Low Stock', value: 'Active', onRemove: () => setFilters({ ...filters, low_stock: '' }) });
+  if (canManage && filters.low_stock) activeFilterChips.push({ key: 'low', label: t('Low Stock'), value: 'Active', onRemove: () => setFilters({ ...filters, low_stock: '' }) });
 
   const dataTableFilters = [
-    { key: 'category', label: 'All Categories', value: filters.category, onChange: (v) => setFilters({ ...filters, category: v }), options: categoryOptions },
+    { key: 'category', label: t('All Categories'), value: filters.category, onChange: (v) => setFilters({ ...filters, category: v }), options: categoryOptions },
     { key: 'type', label: 'All Types', value: filters.item_type, onChange: (v) => setFilters({ ...filters, item_type: v }), options: typeOptions },
-    { key: 'dept', label: 'All Departments', value: filters.department_id, onChange: (v) => setFilters({ ...filters, department_id: v }), options: departmentOptions },
+    { key: 'dept', label: t('All Departments'), value: filters.department_id, onChange: (v) => setFilters({ ...filters, department_id: v }), options: departmentOptions },
   ];
 
   // ── Summary row for each item ──
   const itemColumns = [
-    { key: 'sku', label: 'SKU', className: 'font-mono text-xs', hideOnMobile: true },
-    { key: 'name', label: 'Name', className: 'font-medium',
+    { key: 'sku', label: t('SKU'), className: 'font-mono text-xs', hideOnMobile: true },
+    { key: 'name', label: t('Name'), className: 'font-medium',
       render: (val, row) => (
         <div className="flex items-center gap-2">
           {row.image_url && (
@@ -352,20 +360,21 @@ export default function Inventory() {
         </div>
       )
     },
-    { key: 'category', label: 'Category', hideOnMobile: true, render: (v) => v || '-' },
-    { key: 'quantity', label: 'Qty',
+    { key: 'category', label: t('Category'), hideOnMobile: true, render: (v) => v || '-' },
+    ...(canManage ? [{
+      key: 'quantity', label: t('Qty'),
       render: (val, row) => (
         <span className="font-semibold" style={val <= row.minimum_stock ? { color: 'var(--accent-red)' } : { color: 'var(--text-primary)' }}>
           {val}
         </span>
       )
-    },
+    }] : []),
     ...(isStaff ? [] : [
-      { key: 'unit_cost', label: 'Unit Cost', hideOnMobile: true,
+      { key: 'unit_cost', label: t('Unit Cost'), hideOnMobile: true,
         render: (v) => v ? <span className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>{formatCurrencyFull(v)}</span> : '-'
       },
     ]),
-    { key: 'item_type', label: 'Type', hideOnMobile: true,
+    { key: 'item_type', label: t('Type'), hideOnMobile: true,
       render: (v) => (
         <span className={v === 'consumable' ? 'badge-info' : 'badge-success'}>{v}</span>
       )
@@ -376,15 +385,15 @@ export default function Inventory() {
         <div className="flex gap-1 justify-end" onClick={(e) => e.stopPropagation()}>
           <button onClick={() => handleEdit(row)}
             className="p-1.5 rounded-lg transition-colors" style={{ color: 'var(--primary)' }}
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(139, 158, 255, 0.1)'}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'} title="Edit">
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(40, 123, 255, 0.1)'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'} title={t('Edit')}>
             <HiOutlinePencil className="w-3.5 h-3.5" />
           </button>
           {isAdmin && (
             <button onClick={() => handleDelete(row.id)}
               className="p-1.5 rounded-lg transition-colors" style={{ color: 'var(--accent-red)' }}
               onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.1)'}
-              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'} title="Delete">
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'} title={t('Delete')}>
               <HiOutlineTrash className="w-3.5 h-3.5" />
             </button>
           )}
@@ -398,28 +407,28 @@ export default function Inventory() {
       {/* ── Header ── */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>Inventory</h1>
+          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>{t('Inventory')}</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
             {isStaff
-              ? 'Browse inventory items in your departments'
-              : 'Manage stock items, grouped by department'
+              ? t('Browse inventory items in your departments')
+              : t('Manage stock items, grouped by department')
             }
           </p>
         </div>
         <div className="flex gap-2 flex-wrap">
           {canManage && (
             <button onClick={handleDownloadTemplate} className="btn-secondary flex items-center gap-2 text-sm">
-              <HiOutlineDownload className="w-4 h-4" /> Template
+              <HiOutlineDownload className="w-4 h-4" /> {t('Template')}
             </button>
           )}
           {canManage && (
             <button onClick={() => { resetImport(); setShowImportModal(true); }} className="btn-secondary flex items-center gap-2 text-sm">
-              <HiOutlineUpload className="w-4 h-4" /> Import
+              <HiOutlineUpload className="w-4 h-4" /> {t('Import')}
             </button>
           )}
           {canManage && (
             <button onClick={() => { setEditing(null); resetForm(); setShowModal(true); }} className="btn-primary flex items-center gap-2 text-sm">
-              <HiOutlinePlus className="w-4 h-4" /> Add Item
+              <HiOutlinePlus className="w-4 h-4" /> {t('Add Item')}
             </button>
           )}
         </div>
@@ -429,30 +438,34 @@ export default function Inventory() {
       <SearchBar
         value={search}
         onChange={setSearch}
-        placeholder="Search by name, SKU, or category..."
+        placeholder={t('Search by name, SKU or category...')}
         filters={activeFilterChips}
         quickFilters={quickFilters}
         loading={loading}
       />
 
-      {/* ── Summary Bar ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3 rounded-xl text-center" style={{ backgroundColor: 'rgba(139, 158, 255, 0.08)' }}>
+      {/* ── Summary Bar (stock totals are visible to managers only) ── */}
+      <div className={`grid grid-cols-2 ${canManage ? 'sm:grid-cols-4' : ''} gap-3`}>
+        <div className="p-3 rounded-xl text-center" style={{ backgroundColor: 'rgba(40, 123, 255, 0.08)' }}>
           <p className="text-2xl font-bold" style={{ color: 'var(--primary)' }}>{totals.total_items}</p>
-          <p className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-muted)' }}>Total Items</p>
+          <p className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-muted)' }}>{t('Total Items')}</p>
         </div>
-        <div className="p-3 rounded-xl text-center" style={{ backgroundColor: 'rgba(34, 197, 94, 0.08)' }}>
-          <p className="text-2xl font-bold" style={{ color: 'var(--accent-green)' }}>{totals.total_quantity}</p>
-          <p className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-muted)' }}>Total Qty</p>
-        </div>
-        <div className="p-3 rounded-xl text-center" style={{ backgroundColor: 'rgba(245, 158, 11, 0.08)' }}>
-          <p className="text-2xl font-bold" style={{ color: '#f59e0b' }}>{formatCurrency(totals.total_value)}</p>
-          <p className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-muted)' }}>Total Value</p>
-        </div>
-        <div className="p-3 rounded-xl text-center" style={{ backgroundColor: 'rgba(239, 68, 68, 0.08)' }}>
-          <p className="text-2xl font-bold" style={{ color: 'var(--accent-red)' }}>{totals.low_stock_count}</p>
-          <p className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-muted)' }}>Low Stock</p>
-        </div>
+        {canManage && (
+          <>
+            <div className="p-3 rounded-xl text-center" style={{ backgroundColor: 'rgba(34, 197, 94, 0.08)' }}>
+              <p className="text-2xl font-bold" style={{ color: 'var(--accent-green)' }}>{totals.total_quantity}</p>
+              <p className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-muted)' }}>{t('Total Qty')}</p>
+            </div>
+            <div className="p-3 rounded-xl text-center" style={{ backgroundColor: 'rgba(245, 158, 11, 0.08)' }}>
+              <p className="text-2xl font-bold" style={{ color: '#f59e0b' }}>{formatCurrency(totals.total_value)}</p>
+              <p className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-muted)' }}>{t('Total Value')}</p>
+            </div>
+            <div className="p-3 rounded-xl text-center" style={{ backgroundColor: 'rgba(239, 68, 68, 0.08)' }}>
+              <p className="text-2xl font-bold" style={{ color: 'var(--accent-red)' }}>{totals.low_stock_count}</p>
+              <p className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-muted)' }}>{t('Low Stock')}</p>
+            </div>
+          </>
+        )}
       </div>
 
       {/* ── Department Groups ── */}
@@ -473,11 +486,11 @@ export default function Inventory() {
         <div className="card py-16">
           <div className="flex flex-col items-center gap-3 text-center">
             <HiOutlineCube className="w-12 h-12" style={{ color: 'var(--text-disabled)' }} />
-            <p className="text-base font-semibold" style={{ color: 'var(--text-muted)' }}>No items found</p>
+            <p className="text-base font-semibold" style={{ color: 'var(--text-muted)' }}>{t('No items found')}</p>
             <p className="text-sm" style={{ color: 'var(--text-disabled)' }}>
               {search || Object.values(filters).some(Boolean)
-                ? 'Try adjusting your search or filters'
-                : 'Add your first item to get started'
+                ? t('Try adjusting your search or filters')
+                : t('Add your first item to get started')
               }
             </p>
           </div>
@@ -498,7 +511,7 @@ export default function Inventory() {
                   style={{ borderBottom: isExpanded ? '1px solid var(--border-light)' : 'none' }}
                 >
                   <div className={`p-2 rounded-lg transition-transform duration-200 ${isExpanded ? 'bg-primary/10' : ''}`}
-                    style={{ backgroundColor: isExpanded ? 'rgba(139, 158, 255, 0.1)' : 'var(--bg-secondary)' }}>
+                    style={{ backgroundColor: isExpanded ? 'rgba(40, 123, 255, 0.1)' : 'var(--bg-secondary)' }}>
                     {isExpanded
                       ? <HiOutlineChevronDown className="w-5 h-5" style={{ color: 'var(--primary)' }} />
                       : <HiOutlineChevronRight className="w-5 h-5" style={{ color: 'var(--text-muted)' }} />
@@ -508,33 +521,35 @@ export default function Inventory() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>{dept.name}</h3>
-                      {deptLowStock.length > 0 && (
+                      {canManage && deptLowStock.length > 0 && (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold"
                           style={{ backgroundColor: 'rgba(239, 68, 68, 0.12)', color: 'var(--accent-red)' }}>
-                          {deptLowStock.length} low stock
+                          {t('{{count}} low stock', { count: deptLowStock.length })}
                         </span>
                       )}
                     </div>
                     <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                      {dept.item_count} item{dept.item_count !== 1 ? 's' : ''}
-                      {dept.total_quantity > 0 && ` • Qty ${dept.total_quantity}`}
-                      {dept.total_value > 0 && ` • Value ${formatCurrency(dept.total_value)}`}
+                      {t('{{count}} items', { count: dept.item_count })}
+                      {canManage && dept.total_quantity > 0 && ` • ${t('Qty')} ${dept.total_quantity}`}
+                      {canManage && dept.total_value > 0 && ` • ${t('Value')} ${formatCurrency(dept.total_value)}`}
                     </p>
                   </div>
 
                   <div className="hidden sm:flex items-center gap-4 text-xs font-semibold">
                     <span style={{ color: 'var(--text-muted)' }}>
-                      {dept.item_count} items
+                      {t('{{count}} items', { count: dept.item_count })}
                     </span>
-                    <span className="px-2 py-1 rounded-md" style={{ backgroundColor: 'rgba(34, 197, 94, 0.08)', color: 'var(--accent-green)' }}>
-                      Qty: {dept.total_quantity}
-                    </span>
-                    {dept.total_value > 0 && (
-                      <span className="px-2 py-1 rounded-md" style={{ backgroundColor: 'rgba(59, 130, 246, 0.08)', color: '#3b82f6' }}>
+                    {canManage && (
+                      <span className="px-2 py-1 rounded-md" style={{ backgroundColor: 'rgba(34, 197, 94, 0.08)', color: 'var(--accent-green)' }}>
+                        {t('Qty')}: {dept.total_quantity}
+                      </span>
+                    )}
+                    {canManage && dept.total_value > 0 && (
+                      <span className="px-2 py-1 rounded-md" style={{ backgroundColor: 'rgba(40, 123, 255, 0.08)', color: '#287BFF' }}>
                         {formatCurrency(dept.total_value)}
                       </span>
                     )}
-                    {deptLowStock.length > 0 && (
+                    {canManage && deptLowStock.length > 0 && (
                       <span className="px-2 py-1 rounded-md" style={{ backgroundColor: 'rgba(239, 68, 68, 0.08)', color: 'var(--accent-red)' }}>
                         {deptLowStock.length} low
                       </span>
@@ -547,7 +562,7 @@ export default function Inventory() {
                   <div className="overflow-x-auto">
                     {visibleItems.length === 0 ? (
                       <div className="flex items-center justify-center py-8">
-                        <p className="text-sm" style={{ color: 'var(--text-disabled)' }}>No items in this department</p>
+                        <p className="text-sm" style={{ color: 'var(--text-disabled)' }}>{t('No items in this department')}</p>
                       </div>
                     ) : (
                       <table className="w-full">
@@ -636,58 +651,58 @@ export default function Inventory() {
                 style={{ backgroundColor: 'rgba(239, 68, 68, 0.12)', color: 'var(--accent-red)' }}
                 onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.2)'}
                 onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.12)'}>
-                <HiOutlineTrash className="w-4 h-4 inline mr-1" /> Delete
+                <HiOutlineTrash className="w-4 h-4 inline mr-1" /> {t('Delete')}
               </button>
             )}
             <button onClick={() => setSelectedIds([])}
               className="text-sm font-medium" style={{ color: 'var(--text-muted)' }}>
-              Clear
+              {t('Clear')}
             </button>
           </div>
         </div>
       )}
 
       {/* ── Add/Edit Modal ── */}
-      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? 'Edit Item' : 'Add New Item'} size="lg">
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? t('Edit Item') : t('Add New Item')} size="lg">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="form-label">Name *</label>
+              <label className="form-label">{t('Name')} *</label>
               <input className="form-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
             </div>
             <div>
-              <label className="form-label">Category</label>
+              <label className="form-label">{t('Category')}</label>
               <input className="form-input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} list="categories" />
               <datalist id="categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
             </div>
             <div>
-              <label className="form-label">Unit *</label>
+              <label className="form-label">{t('Unit')} *</label>
               <input className="form-input" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} required />
             </div>
             <div>
-              <label className="form-label">Item Type</label>
+              <label className="form-label">{t('Item Type')}</label>
               <select className="form-input" value={form.item_type} onChange={(e) => setForm({ ...form, item_type: e.target.value })}>
-                <option value="consumable">Consumable</option>
-                <option value="non-consumable">Non-Consumable</option>
+                <option value="consumable">{t('Consumable')}</option>
+                <option value="non-consumable">{t('Non-consumable')}</option>
               </select>
             </div>
             <div>
-              <label className="form-label">{editing ? 'Current Quantity' : 'Quantity'}</label>
+              <label className="form-label">{editing ? t('Current quantity') : t('Quantity')}</label>
               {editing ? (
                 <div className="form-input flex items-center gap-2" style={{ backgroundColor: 'var(--bg-secondary)', cursor: 'default' }}>
                   <span>{originalQuantity}</span>
-                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>(use Stock In/Out)</span>
+                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>({t('use Stock In/Out')})</span>
                 </div>
               ) : (
-                <input type="number" className="form-input" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: parseInt(e.target.value) || 0 })} min="0" />
+                <input type="number" className="form-input" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} min="0" placeholder="0" />
               )}
             </div>
             <div>
-              <label className="form-label">Unit Cost</label>
+              <label className="form-label">{t('Unit Cost')}</label>
               <input type="number" className="form-input" value={form.unit_cost} onChange={(e) => setForm({ ...form, unit_cost: e.target.value })} min="0" step="0.01" placeholder="0.00" />
             </div>
             <div>
-              <label className="form-label">Currency</label>
+              <label className="form-label">{t('Currency')}</label>
               <select className="form-input" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
                 <option value="RWF">RWF</option>
                 <option value="USD">USD</option>
@@ -695,53 +710,53 @@ export default function Inventory() {
               </select>
             </div>
             <div>
-              <label className="form-label">Minimum Stock</label>
-              <input type="number" className="form-input" value={form.minimum_stock} onChange={(e) => setForm({ ...form, minimum_stock: parseInt(e.target.value) || 0 })} min="0" />
+              <label className="form-label">{t('Minimum Stock')}</label>
+              <input type="number" className="form-input" value={form.minimum_stock} onChange={(e) => setForm({ ...form, minimum_stock: e.target.value })} min="0" placeholder="0" />
             </div>
             <div className="col-span-2">
-              <label className="form-label">Department *</label>
+              <label className="form-label">{t('Department')} *</label>
               <select className="form-input" value={form.department_id} onChange={(e) => setForm({ ...form, department_id: e.target.value })} required>
-                <option value="">Select Department</option>
+                <option value="">{t('Select Department')}</option>
                 {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
             </div>
             <div className="col-span-2">
-              <label className="form-label">Description</label>
+              <label className="form-label">{t('Description')}</label>
               <textarea className="form-input" rows="3" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
             </div>
           </div>
           <div className="flex gap-2 justify-end">
-            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">Cancel</button>
-            <button type="submit" className="btn-primary">{editing ? 'Update' : 'Create'}</button>
+            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">{t('Cancel')}</button>
+            <button type="submit" className="btn-primary">{editing ? t('Update') : t('Create')}</button>
           </div>
         </form>
       </Modal>
 
       {/* ── Import Modal ── */}
-      <Modal isOpen={showImportModal} onClose={() => { setShowImportModal(false); resetImport(); }} title="Import Inventory from CSV" size="lg">
+      <Modal isOpen={showImportModal} onClose={() => { setShowImportModal(false); resetImport(); }} title={t('Import Inventory from CSV')} size="lg">
         {importStep === 'upload' && (
           <div className="space-y-4">
-            <div className="rounded-lg p-4" style={{ backgroundColor: 'rgba(139, 158, 255, 0.05)', border: '1px solid rgba(139, 158, 255, 0.2)' }}>
-              <h3 className="font-semibold text-sm" style={{ color: 'var(--primary)' }}>Official CSV Format</h3>
+            <div className="rounded-lg p-4" style={{ backgroundColor: 'rgba(40, 123, 255, 0.05)', border: '1px solid rgba(40, 123, 255, 0.2)' }}>
+              <h3 className="font-semibold text-sm" style={{ color: 'var(--primary)' }}>{t('Official CSV Format')}</h3>
               <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
-                Your CSV must include these columns in any order:
+                {t('Your CSV must include these columns in any order:')}
               </p>
-              <code className="block mt-2 text-xs px-3 py-2 rounded font-mono" style={{ backgroundColor: 'rgba(139, 158, 255, 0.1)', color: 'var(--text-primary)' }}>
+              <code className="block mt-2 text-xs px-3 py-2 rounded font-mono" style={{ backgroundColor: 'rgba(40, 123, 255, 0.1)', color: 'var(--text-primary)' }}>
                 name, category, unit, quantity, minimum_stock, item_type, department, unit_cost, currency
               </code>
             </div>
 
             <div className="border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all"
               style={{ borderColor: 'var(--border-color)' }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--primary)'; e.currentTarget.style.backgroundColor = 'rgba(139, 158, 255, 0.03)'; }}
+              onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--primary)'; e.currentTarget.style.backgroundColor = 'rgba(40, 123, 255, 0.03)'; }}
               onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border-color)'; e.currentTarget.style.backgroundColor = 'transparent'; }}
               onClick={() => document.getElementById('csv-file-input').click()}>
               <HiOutlineUpload className="w-10 h-10 mx-auto mb-3" style={{ color: 'var(--text-muted)' }} />
               <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                {importFile ? importFile.name : 'Click to select CSV file'}
+                {importFile ? importFile.name : t('Click to select CSV file')}
               </p>
-              {importFile && <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{(importFile.size / 1024).toFixed(1)} KB</p>}
-              {!importFile && <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>Supports .csv files up to 10MB, max 5000 rows</p>}
+              {importFile && <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{(importFile.size / 1024).toFixed(1)} {t('KB')}</p>}
+              {!importFile && <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{t('Supports .csv files up to 10MB, max 5000 rows')}</p>}
               <input id="csv-file-input" type="file" accept=".csv" className="hidden"
                 onChange={(e) => { const file = e.target.files[0]; if (file) handlePreviewCsv(file); }} />
             </div>
@@ -753,7 +768,7 @@ export default function Inventory() {
             )}
 
             <div className="flex gap-2 justify-end">
-              <button onClick={() => { setShowImportModal(false); resetImport(); }} className="btn-secondary">Cancel</button>
+              <button onClick={() => { setShowImportModal(false); resetImport(); }} className="btn-secondary">{t('Cancel')}</button>
             </div>
           </div>
         )}
@@ -763,27 +778,27 @@ export default function Inventory() {
             <div className="grid grid-cols-3 gap-3">
               <div className="rounded-lg p-3 text-center" style={{ backgroundColor: 'var(--bg-secondary)' }}>
                 <p className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>{importPreview.totalRows}</p>
-                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Total Rows</p>
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('Total Rows')}</p>
               </div>
               <div className="rounded-lg p-3 text-center" style={{ backgroundColor: 'rgba(34, 197, 94, 0.08)' }}>
                 <p className="text-2xl font-bold" style={{ color: 'var(--accent-green)' }}>{importPreview.validCount}</p>
-                <p className="text-xs" style={{ color: 'var(--accent-green)' }}>Valid</p>
+                <p className="text-xs" style={{ color: 'var(--accent-green)' }}>{t('Valid')}</p>
               </div>
               <div className="rounded-lg p-3 text-center" style={{ backgroundColor: importPreview.invalidCount > 0 ? 'rgba(239, 68, 68, 0.08)' : 'var(--bg-secondary)' }}>
                 <p className="text-2xl font-bold" style={{ color: importPreview.invalidCount > 0 ? 'var(--accent-red)' : 'var(--text-muted)' }}>{importPreview.invalidCount}</p>
-                <p className="text-xs" style={{ color: importPreview.invalidCount > 0 ? 'var(--accent-red)' : 'var(--text-muted)' }}>Invalid</p>
+                <p className="text-xs" style={{ color: importPreview.invalidCount > 0 ? 'var(--accent-red)' : 'var(--text-muted)' }}>{t('Invalid')}</p>
               </div>
             </div>
 
             {importPreview.invalidRows?.length > 0 && (
               <div>
                 <h4 className="text-sm font-semibold mb-2 flex items-center gap-1.5" style={{ color: 'var(--accent-red)' }}>
-                  <HiOutlineXCircle className="w-4 h-4" />{importPreview.invalidCount} Row{importPreview.invalidCount > 1 ? 's' : ''} with Errors
+                  <HiOutlineXCircle className="w-4 h-4" />{t('{{count}} row(s) with errors', { count: importPreview.invalidCount })}
                 </h4>
                 <div className="max-h-48 overflow-y-auto rounded-lg" style={{ border: '1px solid rgba(239, 68, 68, 0.2)' }}>
                   <table className="w-full text-xs">
                     <thead style={{ backgroundColor: 'rgba(239, 68, 68, 0.08)' }}>
-                      <tr><th className="px-3 py-2 text-left" style={{ color: 'var(--accent-red)' }}>Row</th><th className="px-3 py-2 text-left" style={{ color: 'var(--accent-red)' }}>Field</th><th className="px-3 py-2 text-left" style={{ color: 'var(--accent-red)' }}>Error</th></tr>
+                      <tr><th className="px-3 py-2 text-left" style={{ color: 'var(--accent-red)' }}>{t('Row')}</th><th className="px-3 py-2 text-left" style={{ color: 'var(--accent-red)' }}>{t('Field')}</th><th className="px-3 py-2 text-left" style={{ color: 'var(--accent-red)' }}>{t('Error')}</th></tr>
                     </thead>
                     <tbody>
                       {importPreview.invalidRows.map((err, i) => (
@@ -802,7 +817,7 @@ export default function Inventory() {
             {importPreview.validCount > 0 && (
               <div className="rounded-lg p-3" style={{ backgroundColor: 'rgba(34, 197, 94, 0.08)', border: '1px solid rgba(34, 197, 94, 0.2)' }}>
                 <div className="flex items-center gap-1.5 text-sm font-semibold mb-2" style={{ color: 'var(--accent-green)' }}>
-                  <HiOutlineCheckCircle className="w-4 h-4" />{importPreview.validCount} Valid Row{importPreview.validCount > 1 ? 's' : ''} Ready to Import
+                  <HiOutlineCheckCircle className="w-4 h-4" />{t('{{count}} valid row(s) ready to import', { count: importPreview.validCount })}
                 </div>
               </div>
             )}
@@ -810,7 +825,7 @@ export default function Inventory() {
             {importPreview.predictedConsumableMerge > 0 && (
               <div className="rounded-lg p-3" style={{ backgroundColor: 'rgba(99, 102, 241, 0.08)', border: '1px solid rgba(99, 102, 241, 0.2)' }}>
                 <p className="text-xs" style={{ color: 'var(--accent-indigo)' }}>
-                  <strong>{importPreview.predictedConsumableMerge}</strong> consumable row{importPreview.predictedConsumableMerge > 1 ? 's' : ''} will be <strong>auto-merged</strong>.
+                  {t('{{count}} consumable row(s) will be auto-merged.', { count: importPreview.predictedConsumableMerge })}
                 </p>
               </div>
             )}
@@ -818,12 +833,12 @@ export default function Inventory() {
               <div className="space-y-2">
                 <div className="rounded-lg p-3" style={{ backgroundColor: 'rgba(251, 191, 36, 0.12)', border: '1px solid rgba(251, 191, 36, 0.3)' }}>
                   <p className="text-xs" style={{ color: '#92400e' }}>
-                    <strong>⚠️ {importPreview.predictedNonConsumableWarning}</strong> non-consumable row{importPreview.predictedNonConsumableWarning > 1 ? 's' : ''} match existing items.
+                    {t('{{count}} non-consumable row(s) match existing items.', { count: importPreview.predictedNonConsumableWarning })}
                   </p>
                 </div>
-                <label className="block text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>Handle duplicates:</label>
+                <label className="block text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>{t('Handle duplicates:')}</label>
                 <div className="grid grid-cols-3 gap-2">
-                  {[{ value: 'skip', label: 'Skip' }, { value: 'create', label: 'Create New' }, { value: 'update', label: 'Update' }].map(opt => (
+                  {[{ value: 'skip', label: t('Skip') }, { value: 'create', label: t('Create New') }, { value: 'update', label: t('Update') }].map(opt => (
                     <label key={opt.value}
                       className="flex items-center gap-2 p-3 rounded-lg border-2 cursor-pointer transition-all"
                       style={{ borderColor: importNonConsumableAction === opt.value ? 'var(--accent-orange)' : 'var(--border-color)', backgroundColor: importNonConsumableAction === opt.value ? 'rgba(249, 115, 22, 0.08)' : 'transparent' }}>
@@ -837,20 +852,20 @@ export default function Inventory() {
             )}
             {importPreview.predictedRestored > 0 && (
               <div className="rounded-lg p-3" style={{ backgroundColor: 'rgba(34, 197, 94, 0.08)', border: '1px solid rgba(34, 197, 94, 0.2)' }}>
-                <p className="text-xs" style={{ color: 'var(--accent-green)' }}>♻️ <strong>{importPreview.predictedRestored}</strong> soft-deleted item{importPreview.predictedRestored > 1 ? 's' : ''} will be <strong>restored</strong>.</p>
+                <p className="text-xs" style={{ color: 'var(--accent-green)' }}>{t('{{count}} soft-deleted item(s) will be restored.', { count: importPreview.predictedRestored })}</p>
               </div>
             )}
 
             <div className="flex gap-2 justify-between items-center pt-2 border-t" style={{ borderColor: 'var(--border-color)' }}>
-              <button onClick={() => setImportStep('upload')} className="btn-secondary text-sm">← Back</button>
+              <button onClick={() => setImportStep('upload')} className="btn-secondary text-sm">{t('← Back')}</button>
               <div className="flex gap-2">
-                <button onClick={() => { setShowImportModal(false); resetImport(); }} className="btn-secondary text-sm">Cancel</button>
+                <button onClick={() => { setShowImportModal(false); resetImport(); }} className="btn-secondary text-sm">{t('Cancel')}</button>
                 <button onClick={handleImportCsv} disabled={importPreview.validCount === 0 || importLoading}
                   className="btn-primary flex items-center gap-2 text-sm disabled:opacity-50">
                   {importLoading ? (
-                    <><svg className="animate-spin w-4 h-4" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg> Importing...</>
+                    <><svg className="animate-spin w-4 h-4" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg> {t('Importing...')}</>
                   ) : (
-                    <><HiOutlineUpload className="w-4 h-4" /> Import {importPreview.validCount} Row{importPreview.validCount > 1 ? 's' : ''}</>
+                    <><HiOutlineUpload className="w-4 h-4" /> {t('Import {{count}} row(s)', { count: importPreview.validCount })}</>
                   )}
                 </button>
               </div>
@@ -863,26 +878,26 @@ export default function Inventory() {
             <div className="grid grid-cols-4 gap-2">
               <div className="rounded-lg p-3 text-center" style={{ backgroundColor: 'rgba(34, 197, 94, 0.08)' }}>
                 <p className="text-2xl font-bold" style={{ color: 'var(--accent-green)' }}>{importResult.inserted || 0}</p>
-                <p className="text-xs" style={{ color: 'var(--accent-green)' }}>Inserted</p>
+                <p className="text-xs" style={{ color: 'var(--accent-green)' }}>{t('Inserted')}</p>
               </div>
               <div className="rounded-lg p-3 text-center" style={{ backgroundColor: 'rgba(99, 102, 241, 0.08)' }}>
                 <p className="text-2xl font-bold" style={{ color: 'var(--accent-indigo)' }}>{importResult.merged || 0}</p>
-                <p className="text-xs" style={{ color: 'var(--accent-indigo)' }}>Merged</p>
+                <p className="text-xs" style={{ color: 'var(--accent-indigo)' }}>{t('Merged')}</p>
               </div>
               <div className="rounded-lg p-3 text-center" style={{ backgroundColor: 'rgba(251, 191, 36, 0.12)' }}>
                 <p className="text-2xl font-bold" style={{ color: '#92400e' }}>{importResult.restored || 0}</p>
-                <p className="text-xs" style={{ color: '#92400e' }}>Restored</p>
+                <p className="text-xs" style={{ color: '#92400e' }}>{t('Restored')}</p>
               </div>
               <div className="rounded-lg p-3 text-center" style={{ backgroundColor: importResult.invalidSkipped > 0 ? 'rgba(239, 68, 68, 0.08)' : 'var(--bg-secondary)' }}>
                 <p className="text-2xl font-bold" style={{ color: importResult.invalidSkipped > 0 ? 'var(--accent-red)' : 'var(--text-muted)' }}>{importResult.invalidSkipped || 0}</p>
-                <p className="text-xs" style={{ color: importResult.invalidSkipped > 0 ? 'var(--accent-red)' : 'var(--text-muted)' }}>Skipped</p>
+                <p className="text-xs" style={{ color: importResult.invalidSkipped > 0 ? 'var(--accent-red)' : 'var(--text-muted)' }}>{t('Skipped')}</p>
               </div>
             </div>
             <div className="rounded-lg p-3 text-sm" style={{ backgroundColor: 'rgba(34, 197, 94, 0.08)', border: '1px solid rgba(34, 197, 94, 0.2)', color: 'var(--accent-green)' }}>
               <HiOutlineCheckCircle className="w-4 h-4 inline mr-1" />{importResult.message}
             </div>
             <div className="flex gap-2 justify-end pt-2 border-t" style={{ borderColor: 'var(--border-color)' }}>
-              <button onClick={() => { setShowImportModal(false); resetImport(); }} className="btn-primary">Done</button>
+              <button onClick={() => { setShowImportModal(false); resetImport(); }} className="btn-primary">{t('Done')}</button>
             </div>
           </div>
         )}

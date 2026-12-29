@@ -9,6 +9,7 @@ import {
   HiOutlineOfficeBuilding, HiOutlinePhone, HiOutlineMail,
   HiOutlineLocationMarker, HiOutlineIdentification,
 } from 'react-icons/hi';
+import { useI18n } from '../i18n/I18nContext';
 
 const SUPPLIER_TYPES = [
   { value: 'vendor', label: 'Vendor' },
@@ -25,6 +26,7 @@ const initialForm = {
 };
 
 export default function Suppliers() {
+  const { t } = useI18n();
   const [suppliers, setSuppliers] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, pages: 1 });
   const [search, setSearch] = useState('');
@@ -51,7 +53,7 @@ export default function Suppliers() {
       setSuppliers(data.suppliers);
       setPagination({ page: data.pagination.page, pages: data.pagination.pages });
     } catch {
-      toastError('Failed to fetch suppliers');
+      toastError(t('Failed to fetch suppliers'));
     } finally {
       setLoading(false);
     }
@@ -90,10 +92,10 @@ export default function Suppliers() {
     try {
       if (editing) {
         await api.put(`/suppliers/${editing.id}`, form);
-        toastSuccess('Supplier updated');
+        toastSuccess(t('Supplier updated'));
       } else {
         await api.post('/suppliers', form);
-        toastSuccess('Supplier created');
+        toastSuccess(t('Supplier created'));
       }
       setShowModal(false);
       setEditing(null);
@@ -138,10 +140,10 @@ export default function Suppliers() {
   }, [errors]);
 
   const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to delete this supplier?')) return;
+    if (!confirm(t('Are you sure you want to delete this supplier?'))) return;
     try {
       await api.delete(`/suppliers/${id}`);
-      toastSuccess('Supplier deleted');
+      toastSuccess(t('Supplier deleted'));
       fetchSuppliers();
     } catch (error) {
       toastError(error.response?.data?.message || 'Failed to delete supplier');
@@ -167,7 +169,7 @@ export default function Suppliers() {
   };
 
   const columns = [
-    { key: 'name', label: 'Name', sortable: true, className: 'font-medium',
+    { key: 'name', label: t('Name'), sortable: true, className: 'font-medium',
       render: (val, row) => (
         <div className="flex items-center gap-2">
           <div className="p-1.5 rounded-lg bg-blue-100 text-blue-600">
@@ -182,66 +184,66 @@ export default function Suppliers() {
         </div>
       )
     },
-    { key: 'contact_person', label: 'Contact', sortable: true, hideOnMobile: true,
+    { key: 'contact_person', label: t('Contact'), sortable: true, hideOnMobile: true,
       render: (v) => v || '-'
     },
-    { key: 'email', label: 'Email', hideOnMobile: true,
+    { key: 'email', label: t('Email'), hideOnMobile: true,
       render: (v) => v ? (
         <a href={`mailto:${v}`} className="text-blue-600 hover:underline text-xs font-mono">{v}</a>
       ) : '-'
     },
-    { key: 'phone', label: 'Phone', hideOnMobile: true,
+    { key: 'phone', label: t('Phone'), hideOnMobile: true,
       render: (v) => v || '-'
     },
-    { key: 'city', label: 'City', hideOnMobile: true,
+    { key: 'city', label: t('City'), hideOnMobile: true,
       render: (v) => v || '-'
     },
-    { key: 'status', label: 'Status',
+    { key: 'status', label: t('Status'),
       render: (v) => (
         <span className={v === 'active' ? 'badge-success' : 'badge-danger'}>
           {v}
         </span>
       )
     },
-    { key: 'stock_in_count', label: 'Stock-In', sortable: true, hideOnMobile: true,
+    { key: 'stock_in_count', label: t('Stock-In'), sortable: true, hideOnMobile: true,
       render: (v) => v || 0
     },
     { key: 'actions', label: '', className: 'text-right w-24',
-      render: (_, row) => (
+      render: (_, row) => {  return  (
         <div className="flex gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
-          <button onClick={() => handleEdit(row)} className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors" title="Edit">
+          <button onClick={() => handleEdit(row)} className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors" title={t('Edit')}>
             <HiOutlinePencil className="w-4 h-4" />
           </button>
-          <button onClick={() => handleDelete(row.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition-colors" title="Delete">
+          <button onClick={() => handleDelete(row.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition-colors" title={t('Delete')}>
             <HiOutlineTrash className="w-4 h-4" />
           </button>
         </div>
-      )
+      ); }
     },
   ];
 
   const quickFilters = [
-    { label: 'All', active: !filters.supplier_type && !filters.status, onClick: () => setFilters({ supplier_type: '', status: '' }) },
-    { label: 'Active', active: filters.status === 'active', onClick: () => setFilters({ ...filters, status: filters.status === 'active' ? '' : 'active' }) },
-    { label: 'Vendors', active: filters.supplier_type === 'vendor', onClick: () => setFilters({ ...filters, supplier_type: filters.supplier_type === 'vendor' ? '' : 'vendor' }) },
-    { label: 'Donors', active: filters.supplier_type === 'donor', onClick: () => setFilters({ ...filters, supplier_type: filters.supplier_type === 'donor' ? '' : 'donor' }) },
+    { label: t('All'), active: !filters.supplier_type && !filters.status, onClick: () => setFilters({ supplier_type: '', status: '' }) },
+    { label: t('Active'), active: filters.status === 'active', onClick: () => setFilters({ ...filters, status: filters.status === 'active' ? '' : 'active' }) },
+    { label: t('Vendors'), active: filters.supplier_type === 'vendor', onClick: () => setFilters({ ...filters, supplier_type: filters.supplier_type === 'vendor' ? '' : 'vendor' }) },
+    { label: t('Donors'), active: filters.supplier_type === 'donor', onClick: () => setFilters({ ...filters, supplier_type: filters.supplier_type === 'donor' ? '' : 'donor' }) },
   ];
 
   const dataTableFilters = [
-    { key: 'type', label: 'All Types', value: filters.supplier_type, onChange: (v) => setFilters({ ...filters, supplier_type: v }), options: SUPPLIER_TYPES.map(t => ({ value: t.value, label: t.label })) },
-    { key: 'status', label: 'All Status', value: filters.status, onChange: (v) => setFilters({ ...filters, status: v }), options: [{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }] },
+    { key: 'type', label: 'All Types', value: filters.supplier_type, onChange: (v) => setFilters({ ...filters, supplier_type: v }), options: SUPPLIER_TYPES.map((type) => ({ value: type.value, label: t(type.label) })) },
+    { key: 'status', label: t('All Status'), value: filters.status, onChange: (v) => setFilters({ ...filters, status: v }), options: [{ value: 'active', label: t('Active') }, { value: 'inactive', label: t('Inactive') }] },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>Suppliers</h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Manage your vendors, donors, and other suppliers.</p>
+          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>{t('Suppliers')}</h1>
+          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{t('Manage your vendors, donors, and other suppliers.')}</p>
         </div>
         <div className="flex gap-2">
 <button onClick={() => { setEditing(null); setForm(initialForm); setErrors({}); setShowModal(true); }} className="btn-primary flex items-center gap-2 text-sm">
-            <HiOutlinePlus className="w-4 h-4" /> Add Supplier
+            <HiOutlinePlus className="w-4 h-4" /> {t('Add Supplier')}
           </button>
         </div>
       </div>
@@ -249,7 +251,7 @@ export default function Suppliers() {
       <SearchBar
         value={search}
         onChange={setSearch}
-        placeholder="Search by name, contact, email, phone, or city..."
+        placeholder={t('Search by name, contact, email, phone, or city...')}
         filters={[]}
         quickFilters={quickFilters}
         loading={loading}
@@ -263,40 +265,40 @@ export default function Suppliers() {
         onPageChange={(p) => setPagination({ ...pagination, page: p })}
         loading={loading}
         filters={dataTableFilters}
-        emptyMessage="No suppliers found"
+        emptyMessage={t('No suppliers found')}
       />
 
-      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? 'Edit Supplier' : 'Add New Supplier'} size="lg">
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? t('Edit Supplier') : t('Add New Supplier')} size="lg">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
-              <label className="form-label">Supplier Name *</label>
+              <label className="form-label">{t('Supplier Name *')}</label>
               <input name="name" className={`form-input${errors.name ? ' border-red-500' : ''}`} value={form.name} onChange={(e) => { setForm({ ...form, name: e.target.value }); if (errors.name) setErrors({ ...errors, name: '' }); }} required />
               {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
             </div>
             <div>
-              <label className="form-label">Contact Person</label>
+              <label className="form-label">{t('Contact Person')}</label>
               <div className="relative">
                 <HiOutlineIdentification className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                <input className="form-input-with-icon" value={form.contact_person} onChange={(e) => setForm({ ...form, contact_person: e.target.value })} placeholder="Full name" />
+                <input className="form-input-with-icon" value={form.contact_person} onChange={(e) => setForm({ ...form, contact_person: e.target.value })} placeholder={t('Full name')} />
               </div>
             </div>
             <div>
-              <label className="form-label">Supplier Type</label>
+              <label className="form-label">{t('Supplier Type')}</label>
               <select className="form-input" value={form.supplier_type} onChange={(e) => setForm({ ...form, supplier_type: e.target.value })}>
-                {SUPPLIER_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                {SUPPLIER_TYPES.map((type) => <option key={type.value} value={type.value}>{t(type.label)}</option>)}
               </select>
             </div>
             <div>
-              <label className="form-label">Email *</label>
+              <label className="form-label">{t('Email *')}</label>
               <div className="relative">
                 <HiOutlineMail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                <input name="email" type="email" className={`form-input-with-icon${errors.email ? ' border-red-500' : ''}`} value={form.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); if (errors.email) setErrors({ ...errors, email: '' }); }} placeholder="supplier@example.com" required />
+                <input name="email" type="email" className={`form-input-with-icon${errors.email ? ' border-red-500' : ''}`} value={form.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); if (errors.email) setErrors({ ...errors, email: '' }); }} placeholder={t('supplier@example.com')} required />
               </div>
               {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
             </div>
             <div>
-              <label className="form-label">Phone *</label>
+              <label className="form-label">{t('Phone *')}</label>
               <div className="relative">
                 <HiOutlinePhone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                 <input name="phone" className={`form-input-with-icon${errors.phone ? ' border-red-500' : ''}`} value={form.phone} onChange={(e) => { setForm({ ...form, phone: e.target.value }); if (errors.phone) setErrors({ ...errors, phone: '' }); }} placeholder="+250 788 000 000" required />
@@ -304,34 +306,34 @@ export default function Suppliers() {
               {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
             </div>
             <div>
-              <label className="form-label">City</label>
+              <label className="form-label">{t('City')}</label>
               <input className="form-input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="Kigali" />
             </div>
             <div className="col-span-2">
-              <label className="form-label">Address *</label>
+              <label className="form-label">{t('Address *')}</label>
               <div className="relative">
                 <HiOutlineLocationMarker className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                <input name="address" className={`form-input-with-icon${errors.address ? ' border-red-500' : ''}`} value={form.address} onChange={(e) => { setForm({ ...form, address: e.target.value }); if (errors.address) setErrors({ ...errors, address: '' }); }} placeholder="Street, building, etc." required />
+                <input name="address" className={`form-input-with-icon${errors.address ? ' border-red-500' : ''}`} value={form.address} onChange={(e) => { setForm({ ...form, address: e.target.value }); if (errors.address) setErrors({ ...errors, address: '' }); }} placeholder={t('Street, building, etc.')} required />
               </div>
               {errors.address && <p className="text-red-500 text-xs mt-1">{errors.address}</p>}
             </div>
             <div>
-              <label className="form-label">Tax ID / Registration *</label>
+              <label className="form-label">{t('Tax ID / Registration *')}</label>
               <input name="tax_id" className={`form-input${errors.tax_id ? ' border-red-500' : ''}`} value={form.tax_id} onChange={(e) => { setForm({ ...form, tax_id: e.target.value }); if (errors.tax_id) setErrors({ ...errors, tax_id: '' }); }} required />
               {errors.tax_id && <p className="text-red-500 text-xs mt-1">{errors.tax_id}</p>}
             </div>
             <div>
-              <label className="form-label">Payment Terms</label>
-              <input className="form-input" value={form.payment_terms} onChange={(e) => setForm({ ...form, payment_terms: e.target.value })} placeholder="Net 30" />
+              <label className="form-label">{t('Payment Terms')}</label>
+              <input className="form-input" value={form.payment_terms} onChange={(e) => setForm({ ...form, payment_terms: e.target.value })} placeholder={t('Net 30')} />
             </div>
             <div className="col-span-2">
-              <label className="form-label">Notes</label>
+              <label className="form-label">{t('Notes')}</label>
               <textarea className="form-input" rows="3" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </div>
           </div>
           <div className="flex gap-2 justify-end">
-            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">Cancel</button>
-            <button type="submit" className="btn-primary" disabled={submitting}>{submitting ? 'Saving...' : editing ? 'Update' : 'Create'}</button>
+            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">{t('Cancel')}</button>
+            <button type="submit" className="btn-primary" disabled={submitting}>{submitting ? t('Saving...') : editing ? t('Update') : t('Create')}</button>
           </div>
         </form>
       </Modal>

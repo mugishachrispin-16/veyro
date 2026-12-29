@@ -1,8 +1,8 @@
-# MIZERO INVENTORY HUB — TEST COVERAGE REPORT
+# MIZERO TSS INVENTORY HUB — TEST COVERAGE REPORT
 
 **Date:** June 16, 2026  
 **Auditor:** Automated Test Coverage Audit  
-**System:** Mizero Inventory Hub (School Inventory Management)
+**System:** Mizero TSS Inventory Hub (School Inventory Management)
 
 ---
 

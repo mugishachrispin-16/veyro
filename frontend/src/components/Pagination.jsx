@@ -1,6 +1,8 @@
 import { memo } from 'react';
+import { useI18n } from '../i18n/I18nContext';
 
 const Pagination = memo(function Pagination({ page, pages, onPageChange }) {
+  const { t } = useI18n();
   if (pages <= 1) return null;
 
   const getPages = () => {
@@ -17,7 +19,7 @@ const Pagination = memo(function Pagination({ page, pages, onPageChange }) {
 
   return (
     <div className="flex items-center justify-between mt-4 px-2">
-      <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Page {page} of {pages}</p>
+      <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{t('Page')} {page} {t('of')} {pages}</p>
       <div className="flex items-center gap-1.5">
         <button
           onClick={() => onPageChange(page - 1)}
@@ -28,7 +30,7 @@ const Pagination = memo(function Pagination({ page, pages, onPageChange }) {
           onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.borderColor = 'var(--border-color)'; }}
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-          Prev
+          {t('Previous')}
         </button>
         <div className="flex items-center gap-1">
           {getPages().map((p, i) =>
@@ -65,7 +67,7 @@ const Pagination = memo(function Pagination({ page, pages, onPageChange }) {
           onMouseEnter={(e) => { if (page < pages) { e.currentTarget.style.backgroundColor = 'var(--card-hover)'; e.currentTarget.style.borderColor = 'var(--primary)'; } }}
           onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.borderColor = 'var(--border-color)'; }}
         >
-          Next
+          {t('Next')}
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
         </button>
       </div>

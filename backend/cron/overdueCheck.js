@@ -1,6 +1,6 @@
 const cron = require('node-cron');
 const pool = require('../config/db');
-const { notifyManagement } = require('../utils/notificationHelper');
+const { notifyManagementTemplate } = require('../utils/notificationHelper');
 
 /**
  * Overdue Borrowing Check — runs automatically at midnight (00:00) every day.
@@ -53,16 +53,17 @@ function startOverdueCron() {
 
         if (overdueBorrowings.length > 0) {
           const borrowerList = [...new Set(overdueBorrowings.map(b => b.borrower_name))].slice(0, 5).join(', ');
-          const suffix = overdueBorrowings.length > 5 ? ` and ${overdueBorrowings.length - 5} more` : '';
           try {
-            await notifyManagement(
-              'Overdue Borrowings Detected',
-              `${pendingCount} borrowing(s) marked overdue. Overdue borrowers: ${borrowerList}${suffix}. Immediate action required.`,
-              'borrowing',
-              null,
-              null,
-              'warning',
-              '/borrowings'
+            await notifyManagementTemplate(
+              'borrowing.overdue_detected',
+              {
+                count: pendingCount,
+                borrowers: borrowerList,
+                more: overdueBorrowings.length > 5
+                  ? { tKey: 'overdue.more', tParams: { count: overdueBorrowings.length - 5 } }
+                  : '',
+              },
+              { module: 'borrowing', type: 'warning', route: '/borrowings' }
             );
           } catch (notifErr) {
             console.error('Failed to notify overdue management:', notifErr.message);

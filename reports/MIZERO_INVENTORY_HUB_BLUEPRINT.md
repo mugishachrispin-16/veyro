@@ -1,11 +1,11 @@
-# MIZERO INVENTORY HUB
+# MIZERO TSS INVENTORY HUB
 ## Complete System Blueprint & Software Requirements Specification
 
 ---
 
 **Document Version:** 1.1  
 **Last Updated:** June 14, 2026  
-**System Name:** Mizero Inventory Hub  
+**System Name:** Mizero TSS Inventory Hub  
 **System Type:** Web-Based Inventory Management System  
 **Database:** MySQL 8+  
 **Backend:** Node.js / Express.js  
@@ -24,11 +24,11 @@
 
 ## What the System Is
 
-Mizero Inventory Hub is a comprehensive, web-based inventory management platform that enables organizations to track, manage, and control their entire inventory lifecycle. It provides complete visibility over stock levels, asset borrowing, stock requests, financial valuation, damage tracking, budget management, database backup, and reporting.
+Mizero TSS Inventory Hub is a comprehensive, web-based inventory management platform that enables organizations to track, manage, and control their entire inventory lifecycle. It provides complete visibility over stock levels, asset borrowing, stock requests, financial valuation, damage tracking, budget management, database backup, and reporting.
 
 ## Why It Exists
 
-Organizations—especially in emerging markets—face critical challenges with manual inventory tracking: lost assets, unauthorized stock usage, inability to track borrowed items, lack of financial visibility, and no audit trail. Mizero Inventory Hub solves these problems with a structured, permission-based digital system.
+Organizations—especially in emerging markets—face critical challenges with manual inventory tracking: lost assets, unauthorized stock usage, inability to track borrowed items, lack of financial visibility, and no audit trail. Mizero TSS Inventory Hub solves these problems with a structured, permission-based digital system.
 
 ## Who Uses It
 
@@ -633,7 +633,7 @@ Organizations—especially in emerging markets—face critical challenges with m
 | Request Submitted | "New Stock Request" | super_admin, admin, stock_manager | requests |
 | Request Approved/Rejected/Allocated | "Request Approved/Rejected/Allocated" | Requester | requests |
 | Request Cancelled | "Request Cancelled" | Requester | requests |
-| User Created | "Welcome to Mizero Hub" | New user | system |
+| User Created | "Welcome to Mizero TSS Inventory Hub" | New user | system |
 | Damage Reported | "Damage Reported" | Creator + Management | damage_liabilities |
 | Loss Reported | "Lost Item Reported" | Creator + Management | damage_liabilities |
 | Payment Recorded | "Liability Payment Recorded" | Creator + Management | damage_liabilities |
@@ -1416,4 +1416,4 @@ new_unit_cost = ((current_qty × current_cost) + (incoming_qty × price))
 
 ---
 
-*End of Document — Mizero Inventory Hub Complete Blueprint v1.1*
+*End of Document — Mizero TSS Inventory Hub Complete Blueprint v1.1*

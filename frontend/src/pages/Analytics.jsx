@@ -12,6 +12,7 @@ import { Doughnut, Bar } from 'react-chartjs-2';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { formatCurrencyCompact } from '../utils/format';
+import { useI18n } from '../i18n/I18nContext';
 
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement, PointElement, LineElement, Filler);
 
@@ -21,6 +22,7 @@ const formatRWF = (value) => {
 };
 
 export default function Analytics() {
+  const { t } = useI18n();
   const { user, hasRole } = useAuth();
   const { dark } = useTheme();
 
@@ -42,7 +44,7 @@ export default function Analytics() {
       const { data: res } = await api.get('/dashboard');
       setData(res);
     } catch (err) {
-      setError('Failed to load analytics data');
+      setError(t('Failed to load analytics data'));
       // Error handled silently - UI shows fallback state
     } finally {
       setLoading(false);
@@ -53,7 +55,7 @@ export default function Analytics() {
   const metricCards = [
     {
       id: 'inventory_value',
-      label: 'Inventory Value (RWF)',
+      label: t('Inventory Value (RWF)'),
       value: data?.total_inventory_value,
       icon: HiOutlineCurrencyDollar,
       color: 'blue',
@@ -61,7 +63,7 @@ export default function Analytics() {
     },
     {
       id: 'cogs',
-      label: 'COGS This Month (RWF)',
+      label: t('COGS This Month (RWF)'),
       value: data?.cogs_this_month,
       icon: HiOutlineTrendingDown,
       color: 'orange',
@@ -69,7 +71,7 @@ export default function Analytics() {
     },
     {
       id: 'stock_in_value',
-      label: 'Stock In Value This Month (RWF)',
+      label: t('Stock In Value This Month (RWF)'),
       value: data?.stock_in_value_month,
       icon: HiOutlineCash,
       color: 'indigo',
@@ -77,7 +79,7 @@ export default function Analytics() {
     },
     {
       id: 'borrowed_asset',
-      label: 'Borrowed Asset Value (RWF)',
+      label: t('Borrowed Asset Value (RWF)'),
       value: data?.borrowed_asset_value,
       icon: HiOutlineClipboardList,
       color: 'yellow',
@@ -85,7 +87,7 @@ export default function Analytics() {
     },
     {
       id: 'damaged_cost',
-      label: 'Damaged Item Cost (RWF)',
+      label: t('Damaged Item Cost (RWF)'),
       value: data?.damaged_item_cost,
       icon: HiOutlineExclamationCircle,
       color: 'red',
@@ -93,7 +95,7 @@ export default function Analytics() {
     },
     {
       id: 'lost_cost',
-      label: 'Lost Item Cost (RWF)',
+      label: t('Lost Item Cost (RWF)'),
       value: data?.lost_item_cost,
       icon: HiOutlineCube,
       color: 'pink',
@@ -101,7 +103,7 @@ export default function Analytics() {
     },
     {
       id: 'adjustment_losses',
-      label: 'Adjustment Losses This Month',
+      label: t('Adjustment Losses This Month'),
       value: data?.adjustment_decrease_month,
       icon: HiOutlineScale,
       color: 'gray',
@@ -109,7 +111,7 @@ export default function Analytics() {
     },
     {
       id: 'total_budget',
-      label: 'Total Budget (FY 2026)',
+      label: t('Total Budget (FY 2026)'),
       value: data?.total_budget,
       icon: HiOutlineOfficeBuilding,
       color: 'purple',
@@ -125,18 +127,18 @@ export default function Analytics() {
     }) || [],
     datasets: [
       {
-        label: 'Stock In',
+        label: t('Stock In'),
         data: data?.stock_in_out_chart?.map(d => d.stock_in) || [],
-        backgroundColor: 'rgba(34, 197, 94, 0.8)',
-        borderColor: '#16a34a',
+        backgroundColor: '#287BFF',
+        borderColor: '#287BFF',
         borderWidth: 1,
         borderRadius: 6,
       },
       {
-        label: 'Stock Out',
+        label: t('Stock Out'),
         data: data?.stock_in_out_chart?.map(d => d.stock_out) || [],
-        backgroundColor: 'rgba(239, 68, 68, 0.8)',
-        borderColor: '#dc2626',
+        backgroundColor: '#8996AA',
+        borderColor: '#8996AA',
         borderWidth: 1,
         borderRadius: 6,
       }
@@ -148,9 +150,9 @@ export default function Analytics() {
     datasets: [{
       data: data?.category_chart?.map(c => c.count) || [],
       backgroundColor: [
-        '#8B9EFF', '#C4B5FD', '#A78BFA', '#22c55e',
-        '#f59e0b', '#ef4444', '#f97316', '#14b8a6',
-        '#6366f1', '#ec4899'
+        '#287BFF', '#5A9CFF', '#89B8FF', '#1B5FE0',
+        '#8996AA', '#64748B', '#C9DEFF', '#3A4658',
+        '#6AA6FF', '#B6CCE8'
       ],
       borderWidth: 2,
       borderColor: '#ffffff',
@@ -158,8 +160,8 @@ export default function Analytics() {
     }]
   };
 
-  const gridColor = dark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(0,0,0,0.06)';
-  const textColor = dark ? '#94A3B8' : '#64748B';
+  const gridColor = dark ? 'rgba(137, 150, 170, 0.14)' : 'rgba(137, 150, 170, 0.18)';
+  const textColor = dark ? '#8996AA' : '#3A4658';
 
   const barOptions = {
     responsive: true,
@@ -170,10 +172,10 @@ export default function Analytics() {
         labels: { color: textColor, usePointStyle: true, padding: 20, font: { size: 12, family: "'Inter', sans-serif" } }
       },
       tooltip: {
-        backgroundColor: dark ? '#1E293B' : '#FFFFFF',
-        titleColor: dark ? '#F8FAFC' : '#0F172A',
-        bodyColor: dark ? '#CBD5E1' : '#475569',
-        borderColor: dark ? '#334155' : '#E2E8F0',
+        backgroundColor: dark ? '#171E2B' : '#FFFFFF',
+        titleColor: dark ? '#F4F7FC' : '#080B12',
+        bodyColor: dark ? '#D2DAE6' : '#3A4658',
+        borderColor: dark ? '#232D3F' : '#E1E8F2',
         borderWidth: 1,
         titleFont: { size: 13 },
         bodyFont: { size: 12 },
@@ -203,10 +205,10 @@ export default function Analytics() {
         display: false
       },
       tooltip: {
-        backgroundColor: dark ? '#1E293B' : '#FFFFFF',
-        titleColor: dark ? '#F8FAFC' : '#0F172A',
-        bodyColor: dark ? '#CBD5E1' : '#475569',
-        borderColor: dark ? '#334155' : '#E2E8F0',
+        backgroundColor: dark ? '#171E2B' : '#FFFFFF',
+        titleColor: dark ? '#F4F7FC' : '#080B12',
+        bodyColor: dark ? '#D2DAE6' : '#3A4658',
+        borderColor: dark ? '#232D3F' : '#E1E8F2',
         borderWidth: 1,
         padding: 14,
         cornerRadius: 8,
@@ -223,7 +225,7 @@ export default function Analytics() {
       <div className="flex items-center justify-center py-20">
         <div className="flex flex-col items-center gap-3">
           <div className="animate-spin rounded-full h-10 w-10" style={{ border: '4px solid var(--border-color)', borderTopColor: 'var(--primary)' }} />
-          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Loading analytics...</p>
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{t('Loading analytics...')}</p>
         </div>
       </div>
     );
@@ -234,7 +236,7 @@ export default function Analytics() {
       <div className="flex items-center justify-center py-20">
         <div style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', color: 'var(--accent-red)', padding: '1rem 1.5rem', borderRadius: '0.75rem', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
           <p className="font-medium">{error}</p>
-          <button onClick={fetchAnalytics} className="mt-2 text-sm underline hover:no-underline">Try again</button>
+          <button onClick={fetchAnalytics} className="mt-2 text-sm underline hover:no-underline">{t('Try again')}</button>
         </div>
       </div>
     );
@@ -258,14 +260,14 @@ export default function Analytics() {
   return (
     <div className="space-y-8">
       {/* Page Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>Financial Analytics</h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Comprehensive financial overview and inventory metrics</p>
+          <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>{t('Financial Analytics')}</h1>
+          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{t('Comprehensive financial overview and inventory metrics')}</p>
         </div>
         <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
           <HiOutlineDatabase className="w-4 h-4" />
-          <span>Last updated: {new Date().toLocaleDateString()}</span>
+          <span>{t('Last updated:')} {new Date().toLocaleDateString()}</span>
         </div>
       </div>
 
@@ -273,12 +275,12 @@ export default function Analytics() {
       <div className="gradient-banner p-6">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-sm font-medium uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.75)' }}>Total Inventory Value</p>
+            <p className="text-sm font-medium uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.75)' }}>{t('Total Inventory Value')}</p>
             <p className="text-4xl font-bold mt-2 tracking-tight" title={data ? `${formatRWF(data.total_inventory_value)} RWF` : undefined}>
               {formatCurrencyCompact(data?.total_inventory_value)} <span className="text-lg font-normal" style={{ color: 'rgba(255,255,255,0.7)' }}>RWF</span>
             </p>
             <p className="text-sm mt-2" style={{ color: 'rgba(255,255,255,0.7)' }}>
-              {data?.total_items || 0} items • {data?.total_stock_quantity || 0} total quantity
+              {data?.total_items || 0} {t('items •')} {data?.total_stock_quantity || 0} {t('total quantity')}
             </p>
           </div>
           <div className="bg-white/10 p-4 rounded-xl hidden sm:block">
@@ -318,7 +320,7 @@ export default function Analytics() {
         {/* Stock In vs Stock Out (7 Days) */}
         <div className="chart-container" style={{ height: '400px' }}>
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Stock In vs Stock Out (7 Days)</h3>
+            <h3 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>{t('Stock In vs Stock Out (7 Days)')}</h3>
             <HiOutlineChartSquareBar className="w-5 h-5" style={{ color: 'var(--text-muted)' }} />
           </div>
           <div style={{ height: '300px' }}>
@@ -326,7 +328,7 @@ export default function Analytics() {
               <Bar data={stockChartData} options={barOptions} />
             ) : (
               <div className="flex items-center justify-center h-full">
-                <p className="text-sm" style={{ color: 'var(--text-muted)' }}>No stock activity data for the last 7 days</p>
+                <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{t('No stock activity data for the last 7 days')}</p>
               </div>
             )}
           </div>
@@ -335,7 +337,7 @@ export default function Analytics() {
         {/* Inventory by Category */}
         <div className="chart-container" style={{ minHeight: '500px', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           <div className="flex items-center justify-between mb-4 px-2">
-            <h3 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Inventory by Category</h3>
+            <h3 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>{t('Inventory by Category')}</h3>
             <HiOutlineCube className="w-5 h-5 shrink-0" style={{ color: 'var(--text-muted)' }} />
           </div>
           <div className="flex-1 flex flex-col items-center justify-start overflow-hidden px-2 pb-2">
@@ -351,7 +353,7 @@ export default function Analytics() {
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-2">
                     {data.category_chart.map((c, i) => {
                       const chartColors = categoryChartData.datasets[0].backgroundColor;
-                      const color = Array.isArray(chartColors) ? chartColors[i % chartColors.length] : '#8B9EFF';
+                      const color = Array.isArray(chartColors) ? chartColors[i % chartColors.length] : '#287BFF';
                       return (
                         <div key={c.category || i} className="flex items-center gap-2 text-xs sm:text-sm" style={{ color: 'var(--text-secondary)' }}>
                           <span className="shrink-0 rounded-full" style={{ width: 10, height: 10, backgroundColor: color }} />
@@ -365,7 +367,7 @@ export default function Analytics() {
               </>
             ) : (
               <div className="flex-1 flex items-center justify-center">
-                <p className="text-sm" style={{ color: 'var(--text-muted)' }}>No category data available</p>
+                <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{t('No category data available')}</p>
               </div>
             )}
           </div>
@@ -374,7 +376,7 @@ export default function Analytics() {
 
       {/* Department Summary */}        <div className="chart-container">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Department Financial Summary</h3>
+            <h3 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>{t('Department Financial Summary')}</h3>
             <HiOutlineOfficeBuilding className="w-5 h-5" style={{ color: 'var(--text-muted)' }} />
           </div>
           {data?.department_summary?.length > 0 ? (
@@ -382,10 +384,10 @@ export default function Analytics() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b" style={{ borderColor: 'var(--border-color)' }}>
-                    <th className="text-left py-3 px-4 font-medium" style={{ color: 'var(--text-muted)' }}>Department</th>
-                    <th className="text-right py-3 px-4 font-medium" style={{ color: 'var(--text-muted)' }}>Items</th>
-                    <th className="text-right py-3 px-4 font-medium" style={{ color: 'var(--text-muted)' }}>Total Qty</th>
-                    <th className="text-right py-3 px-4 font-medium" style={{ color: 'var(--text-muted)' }}>Total Value (RWF)</th>
+                    <th className="text-left py-3 px-4 font-medium" style={{ color: 'var(--text-muted)' }}>{t('Department')}</th>
+                    <th className="text-right py-3 px-4 font-medium" style={{ color: 'var(--text-muted)' }}>{t('Items')}</th>
+                    <th className="text-right py-3 px-4 font-medium" style={{ color: 'var(--text-muted)' }}>{t('Total Qty')}</th>
+                    <th className="text-right py-3 px-4 font-medium" style={{ color: 'var(--text-muted)' }}>{t('Total Value (RWF)')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -403,7 +405,7 @@ export default function Analytics() {
               </table>
             </div>
           ) : (
-            <p className="text-center py-8" style={{ color: 'var(--text-muted)' }}>No department data available</p>
+            <p className="text-center py-8" style={{ color: 'var(--text-muted)' }}>{t('No department data available')}</p>
           )}
         </div>
     </div>

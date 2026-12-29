@@ -1,6 +1,6 @@
 const pool = require('../config/db');
 const logActivity = require('../utils/activityLogger');
-const { createNotification, notifyManagement, notifyLowStock } = require('../utils/notificationHelper');
+const { notifyUser, notifyManagementTemplate, notifyLowStock } = require('../utils/notificationHelper');
 const { getDepartmentScope } = require('../middleware/departmentScope');
 const { parseNumber } = require('../utils/financial');
 const { isLowStock } = require('../services/inventoryRules');
@@ -124,24 +124,23 @@ const createStockIn = async (req, res) => {
     const [updatedItem] = await pool.query('SELECT * FROM items WHERE id = ?', [item_id]);
     await logActivity(req.user.id, 'stock_in', 'inventory', `Stock in: ${quantity} of ${updatedItem[0].name} @ ${price}/${updatedItem[0].currency || 'RWF'}`);
 
-    const stockInMsg = `${quantity} ${updatedItem[0].unit}(s) of ${updatedItem[0].name} recorded as stock in. New quantity: ${updatedItem[0].quantity + quantity}.`;
-    await createNotification(
+    const stockInParams = { quantity, item: updatedItem[0].name, actor: req.user.full_name };
+    await notifyUser(
       req.user.id,
-      'Stock In Recorded',
-      stockInMsg,
-      'stock_in',
-      result.insertId,
-      'success',
-      '/stock-in'
+      'stock_in.recorded',
+      stockInParams,
+      { module: 'stock_in', referenceId: result.insertId, type: 'success', route: '/stock-in' }
     );
-    await notifyManagement(
-      'Stock In Recorded',
-      stockInMsg,
-      'stock_in',
-      result.insertId,
-      req.user.id,
-      'success',
-      '/stock-in'
+    await notifyManagementTemplate(
+      'stock_in.recorded',
+      stockInParams,
+      {
+        module: 'stock_in',
+        referenceId: result.insertId,
+        excludeUserId: req.user.id,
+        type: 'success',
+        route: '/stock-in',
+      }
     );
 
     if (isLowStock(updatedItem[0])) {

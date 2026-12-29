@@ -1,6 +1,6 @@
 const pool = require('../config/db');
 const logActivity = require('../utils/activityLogger');
-const { createNotification, notifyManagement } = require('../utils/notificationHelper');
+const { notifyUser, notifyManagementTemplate } = require('../utils/notificationHelper');
 const { parseNumber } = require('../utils/financial');
 
 const getReturns = async (req, res) => {
@@ -137,24 +137,27 @@ const createReturn = async (req, res) => {
     const [item] = await pool.query('SELECT name FROM items WHERE id = ?', [borrowing.item_id]);
     await logActivity(req.user.id, 'return', 'returns', `Returned ${returned_quantity} of ${item[0].name} (Good condition)${unitCostAtTime > 0 ? ` @ ${unitCostAtTime}/unit` : ''}`);
 
-    const returnMsg = `${returned_quantity} of ${item[0].name} returned by ${borrowing.borrower_name} in good condition. Inventory restored.`;
-    await createNotification(
+    const returnParams = {
+      quantity: returned_quantity,
+      item: item[0].name,
+      borrower: borrowing.borrower_name,
+    };
+    await notifyUser(
       req.user.id,
-      'Borrowing Returned',
-      returnMsg,
-      'returns',
-      result.insertId,
-      'success',
-      '/returns'
+      'borrowing.returned',
+      returnParams,
+      { module: 'returns', referenceId: result.insertId, type: 'success', route: '/returns' }
     );
-    await notifyManagement(
-      'Borrowing Returned',
-      returnMsg,
-      'returns',
-      result.insertId,
-      req.user.id,
-      'success',
-      '/returns'
+    await notifyManagementTemplate(
+      'borrowing.returned',
+      returnParams,
+      {
+        module: 'returns',
+        referenceId: result.insertId,
+        excludeUserId: req.user.id,
+        type: 'success',
+        route: '/returns',
+      }
     );
 
     res.status(201).json({ id: result.insertId, message: 'Return recorded successfully. Inventory restored.', unit_cost_at_time: unitCostAtTime });

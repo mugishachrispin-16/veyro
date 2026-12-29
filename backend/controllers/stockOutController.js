@@ -1,6 +1,6 @@
 const pool = require('../config/db');
 const logActivity = require('../utils/activityLogger');
-const { createNotification, notifyManagement } = require('../utils/notificationHelper');
+const { notifyUser, notifyManagementTemplate } = require('../utils/notificationHelper');
 const { getDepartmentScope } = require('../middleware/departmentScope');
 const { parseNumber } = require('../utils/financial');
 
@@ -101,24 +101,23 @@ const createStockOut = async (req, res) => {
 
     await logActivity(req.user.id, 'stock_out', 'inventory', `Stock out: ${quantity} of ${items[0].name} to ${recipient}${unitCostAtTime > 0 ? ` (cost: ${(quantity * unitCostAtTime).toFixed(2)})` : ''}`);
 
-    const stockOutMsg = `${quantity} of ${items[0].name} issued to ${recipient}.${unitCostAtTime > 0 ? ` Unit cost: ${unitCostAtTime.toFixed(2)}.` : ''}`;
-    await createNotification(
+    const stockOutParams = { quantity, item: items[0].name, actor: req.user.full_name, recipient };
+    await notifyUser(
       req.user.id,
-      'Stock Out Recorded',
-      stockOutMsg,
-      'stock_out',
-      result.insertId,
-      'warning',
-      '/stock-out'
+      'stock_out.recorded',
+      stockOutParams,
+      { module: 'stock_out', referenceId: result.insertId, type: 'warning', route: '/stock-out' }
     );
-    await notifyManagement(
-      'Stock Out Recorded',
-      stockOutMsg,
-      'stock_out',
-      result.insertId,
-      req.user.id,
-      'warning',
-      '/stock-out'
+    await notifyManagementTemplate(
+      'stock_out.recorded',
+      stockOutParams,
+      {
+        module: 'stock_out',
+        referenceId: result.insertId,
+        excludeUserId: req.user.id,
+        type: 'warning',
+        route: '/stock-out',
+      }
     );
 
     res.status(201).json({ id: result.insertId, message: 'Stock out recorded successfully.', unit_cost_at_time: unitCostAtTime });

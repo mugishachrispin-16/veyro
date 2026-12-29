@@ -1,4 +1,4 @@
-# 🚀 Mizero Inventory Hub — Deployment Report
+# 🚀 Mizero TSS Inventory Hub — Deployment Report
 
 **Generated:** June 25, 2026
 **Environment:** Production (Docker Compose)
@@ -33,7 +33,7 @@
 |-------|--------|---------|
 | Backend API Health | ✅ | `{"status":"ok","timestamp":"..."}` |
 | Frontend HTTP | ✅ | Returns HTTP 200 |
-| Frontend Content | ✅ | Serves Vite/React app "Mizero Inventory Hub" |
+| Frontend Content | ✅ | Serves Vite/React app "Mizero TSS Inventory Hub" |
 | Backend Logs | ✅ | No warnings or errors |
 
 ### Application Details

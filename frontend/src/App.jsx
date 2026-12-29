@@ -4,6 +4,8 @@ import { useAuth } from './context/AuthContext';
 import MainLayout from './layouts/MainLayout';
 import PWAUpdatePrompt from './components/PWAUpdatePrompt';
 import OfflineIndicator from './components/OfflineIndicator';
+import { useI18n } from './i18n/I18nContext';
+import BrandLogo from './components/BrandLogo';
 
 // Lazy-loaded pages for code splitting
 const Login = lazy(() => import('./pages/Login'));
@@ -30,11 +32,15 @@ const Suppliers = lazy(() => import('./pages/Suppliers'));
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 
 function PageLoader() {
+  const { t } = useI18n();
   return (
-    <div className="flex items-center justify-center h-screen">
-      <div className="flex flex-col items-center gap-3">
-        <div className="animate-spin rounded-full h-10 w-10" style={{ border: '3px solid var(--border-color)', borderTopColor: 'var(--primary)' }} />
-        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Loading...</p>
+    <div className="flex items-center justify-center h-screen" style={{ backgroundColor: 'var(--bg-primary)' }}>
+      <div className="flex flex-col items-center gap-5">
+        <BrandLogo variant="stacked" size="lg" />
+        <div className="flex items-center gap-2.5">
+          <div className="animate-spin rounded-full h-4 w-4" style={{ border: '2px solid var(--border-color)', borderTopColor: 'var(--primary)' }} />
+          <p className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>{t('Loading...')}</p>
+        </div>
       </div>
     </div>
   );
@@ -42,7 +48,7 @@ function PageLoader() {
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
-  if (loading) return <div className="flex items-center justify-center h-screen"><div className="animate-spin rounded-full h-8 w-8" style={{ border: '3px solid var(--border-color)', borderTopColor: 'var(--primary)' }} /></div>;
+  if (loading) return <PageLoader />;
   if (!user) return <Navigate to="/login" replace />;
   return <MainLayout>{children}</MainLayout>;
 }
@@ -50,7 +56,7 @@ function ProtectedRoute({ children }) {
 // Role-protected route — checks authentication first, then role authorization
 function RoleRoute({ children, roles }) {
   const { user, loading, hasRole } = useAuth();
-  if (loading) return <div className="flex items-center justify-center h-screen"><div className="animate-spin rounded-full h-8 w-8" style={{ border: '3px solid var(--border-color)', borderTopColor: 'var(--primary)' }} /></div>;
+  if (loading) return <PageLoader />;
   if (!user) return <Navigate to="/login" replace />;
   if (!roles.some(role => hasRole(role))) {
     return <Navigate to="/dashboard" replace />;
@@ -60,7 +66,7 @@ function RoleRoute({ children, roles }) {
 
 function PublicRoute({ children }) {
   const { user, loading } = useAuth();
-  if (loading) return <div className="flex items-center justify-center h-screen"><div className="animate-spin rounded-full h-8 w-8" style={{ border: '3px solid var(--border-color)', borderTopColor: 'var(--primary)' }} /></div>;
+  if (loading) return <PageLoader />;
   if (user) return <Navigate to="/dashboard" replace />;
   return children;
 }

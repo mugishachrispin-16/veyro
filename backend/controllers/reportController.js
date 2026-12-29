@@ -372,8 +372,10 @@ const getRequestsReport = async (req, res) => {
               COALESCE(SUM(r.quantity), 0) as total_quantity,
               SUM(CASE WHEN r.status = 'pending' THEN 1 ELSE 0 END) as pending_count,
               SUM(CASE WHEN r.status = 'approved' THEN 1 ELSE 0 END) as approved_count,
+              SUM(CASE WHEN r.status = 'partially_allocated' THEN 1 ELSE 0 END) as partially_allocated_count,
               SUM(CASE WHEN r.status = 'rejected' THEN 1 ELSE 0 END) as rejected_count,
-              SUM(CASE WHEN r.status = 'allocated' THEN 1 ELSE 0 END) as allocated_count
+              SUM(CASE WHEN r.status = 'allocated' THEN 1 ELSE 0 END) as allocated_count,
+              SUM(CASE WHEN r.status = 'cancelled' THEN 1 ELSE 0 END) as cancelled_count
        FROM requests r`
     );
 
@@ -385,8 +387,10 @@ const getRequestsReport = async (req, res) => {
         totalQuantity: summary[0].total_quantity,
         pending: summary[0].pending_count,
         approved: summary[0].approved_count,
+        partially_allocated: summary[0].partially_allocated_count,
         rejected: summary[0].rejected_count,
         allocated: summary[0].allocated_count,
+        cancelled: summary[0].cancelled_count,
       },
       records,
     }, { page, limit, total }));

@@ -14,6 +14,7 @@ const crypto = require('crypto');
 const { csrfProtection } = require('./middleware/csrf');
 const { apiLimiter, csvImportLimiter } = require('./middleware/rateLimiter');
 const { startOverdueCron } = require('./cron/overdueCheck');
+const { startRequestDueReminders } = require('./cron/requestDueReminders');
 const http = require('http');
 const swaggerUi = require('swagger-ui-express');
 const swaggerSpec = require('./swagger');
@@ -87,7 +88,7 @@ app.use(helmet({
         : ["'self'", "'unsafe-inline'"],
       imgSrc: ["'self'", "data:", "blob:"],
       fontSrc: ["'self'"],
-      connectSrc: ["'self'", process.env.FRONTEND_URL || 'http://localhost:5173'].filter(Boolean),
+      connectSrc: ["'self'", process.env.FRONTEND_URL || 'http://localhost:3173'].filter(Boolean),
       formAction: ["'self'"],
       frameAncestors: ["'none'"],
       objectSrc: ["'none'"],
@@ -102,8 +103,8 @@ app.use(helmet({
 app.use(hpp());
 
 // CORS — hardened configuration
-const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-const allowedOrigins = [frontendUrl, 'http://localhost:5000'].filter(Boolean);
+const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3173';
+const allowedOrigins = [frontendUrl, 'http://localhost:3030'].filter(Boolean);
 
 app.use(cors({
   origin: (origin, callback) => {
@@ -181,7 +182,7 @@ app.use('/api/items/import/csv', csvImportLimiter);
 
 // ================= SWAGGER API DOCS =================
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
-  customSiteTitle: 'Mizero Inventory Hub API Docs',
+  customSiteTitle: 'Mizero TSS Inventory Hub API Docs',
   customCss: '.swagger-ui .topbar { display: none }',
   swaggerOptions: { docExpansion: 'list', filter: true }
 }));
@@ -217,15 +218,16 @@ app.use((err, req, res, next) => {
 });
 
 // ================= START SERVER =================
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 3030;
 
 // Start the scheduled cron job for overdue checking
 // Only start cron and server if not in test mode
 if (process.env.NODE_ENV !== 'test') {
   startOverdueCron();
+  startRequestDueReminders();
 
-  server.listen(PORT, () => {
-    console.log(`🚀 Mizero Inventory Hub API running on port ${PORT}`);
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`VEYRO Inventory Hub API running on port ${PORT}`);
   });
 }
 
